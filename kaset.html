@@ -73,6 +73,7 @@ svg.cassette{width:100%;height:auto;filter:drop-shadow(0 16px 20px rgba(25,32,18
     <radialGradient id="pack" gradientUnits="userSpaceOnUse" r="90">
       <stop offset="0" stop-color="#4a3a2e"/><stop offset=".6" stop-color="#33271f"/><stop offset="1" stop-color="#211913"/>
     </radialGradient>
+    <linearGradient id="artShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(0,0,0,.18)"/><stop offset=".12" stop-color="rgba(0,0,0,0)"/><stop offset="1" stop-color="rgba(0,0,0,.08)"/></linearGradient>
     <clipPath id="see">
       <rect x="156.7" y="92.8" width="84.2" height="48.5"/>
       <circle cx="117.5" cy="119" r="24.4"/><circle cx="281" cy="119" r="24.4"/>
@@ -114,8 +115,11 @@ svg.cassette{width:100%;height:auto;filter:drop-shadow(0 16px 20px rgba(25,32,18
   <g stroke="#2a2a2a" stroke-width=".6"><line x1="46.4" y1="51.7" x2="349.8" y2="51.7"/><line x1="46.4" y1="66.9" x2="349.8" y2="66.9"/></g>
   <text id="tTitle" x="198.5" y="49.4" text-anchor="middle" font-family="'Architects Daughter','Comic Sans MS',cursive" font-size="15" letter-spacing=".6" fill="#1d1b18">BAĞLI DEĞİL</text>
   <text id="tArtist" x="198.5" y="64.6" text-anchor="middle" font-family="'Architects Daughter','Comic Sans MS',cursive" font-size="11.5" fill="#4a443a">Spotify'a bağlan ya da demoyu aç</text>
-  <rect x="33" y="99" width="40" height="40" fill="#b99c76"/>
-  <image id="tCover" x="33" y="99" width="40" height="40" preserveAspectRatio="xMidYMid slice" href=""/>
+  <!-- albüm kapağı: isim şeridinin altındaki etiket alanına yayılır -->
+  <clipPath id="artClip"><rect x="21" y="77" width="355.4" height="117"/></clipPath>
+  <image id="tCover" x="21" y="77" width="355.4" height="117" preserveAspectRatio="xMidYMid slice" clip-path="url(#artClip)" href=""/>
+  <rect x="21" y="77" width="355.4" height="117" fill="url(#artShade)" pointer-events="none"/>
+  <rect x="323" y="104" width="36" height="48" rx="3" fill="#efe9d6" opacity=".92"/>
   <text x="341" y="129" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="28.8" fill="#1d1b18">A</text>
   <text x="341" y="145" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="10.5" fill="#1d1b18">C-60</text>
 

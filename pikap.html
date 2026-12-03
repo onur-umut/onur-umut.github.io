@@ -172,18 +172,9 @@ html[data-theme=dark] .key{box-shadow:var(--glow)}
 
   <!-- ton kolu: gölge + kol (pivot etrafında döner) -->
   <g id="armShadow">
-    <g id="armShadowRot" stroke="#000" stroke-linecap="round" fill="none">
-      <line x1="0" y1="-18" x2="0" y2="216" stroke-width="11" stroke-opacity=".07"/>
-      <line x1="0" y1="-18" x2="0" y2="216" stroke-width="7.5" stroke-opacity=".1"/>
-      <line x1="0" y1="-18" x2="0" y2="216" stroke-width="4.5" stroke-opacity=".16"/>
-      <g transform="rotate(20 0 240)" stroke-linejoin="round">
-        <g stroke="none" fill="#000">
-          <rect x="-13" y="209" width="26" height="40" rx="8" fill-opacity=".05"/>
-          <rect x="-10.5" y="211.5" width="21" height="35" rx="5.5" fill-opacity=".07"/>
-          <rect x="-8" y="214" width="16" height="30" rx="3" fill-opacity=".1"/>
-          <rect x="-5.5" y="216.5" width="11" height="25" rx="2" fill-opacity=".1"/>
-        </g>
-      </g>
+    <g id="armShadowRot">
+      <!-- gölge sayfa açılırken bir kez gerçek bulanıklıkla çizilir (bakeArmShadow), sonra kolla birlikte döner -->
+      <image id="armShadowImg" x="-40" y="-40" width="80" height="310" opacity=".45" preserveAspectRatio="none"/>
     </g>
   </g>
   <g id="arm" transform="translate(332 32)">
@@ -565,6 +556,20 @@ const PX = 332, PY = 32, ARM_L = 240, REST = 5;
 function needleR(phi){ const a = phi*Math.PI/180; return Math.hypot(PX - ARM_L*Math.sin(a) - CX, PY + ARM_L*Math.cos(a) - CY); }
 function phiFor(r){ let lo = 0, hi = 52; for(let k=0;k<30;k++){ const m=(lo+hi)/2; needleR(m) > r ? lo = m : hi = m; } return (lo+hi)/2; }
 const arm = {phi:REST, lift:1, target:REST, down:false};
+/* kol gölgesi: bir kez çizilir, Gauss bulanıklığı (σ≈2.6 birim), kademe yok */
+(function bakeArmShadow(){
+  const S = 4, X0 = -40, Y0 = -40, W = 80, H = 310, OFF = 20000;
+  const cv = document.createElement('canvas'); cv.width = W*S; cv.height = H*S;
+  const g = cv.getContext('2d');
+  g.shadowColor = '#000'; g.shadowBlur = 2*2.6*S; g.shadowOffsetX = OFF;   // şekil görünmez, yalnız gölgesi düşer
+  g.setTransform(S, 0, 0, S, -X0*S - OFF, -Y0*S);
+  g.strokeStyle = g.fillStyle = '#000'; g.lineCap = 'round';
+  g.lineWidth = 5; g.beginPath(); g.moveTo(0, -18); g.lineTo(0, 216); g.stroke();
+  g.translate(0, 240); g.rotate(20*Math.PI/180); g.translate(0, -240);
+  g.beginPath(); g.roundRect ? g.roundRect(-8, 214, 16, 30, 2) : g.rect(-8, 214, 16, 30); g.fill();
+  g.fillRect(7.5, 218, 9, 4);                                               // parmak tutamağı
+  $('armShadowImg').setAttribute('href', cv.toDataURL('image/png'));
+})();
 let lastId = null;
 function drawDeck(dt){
   const hasTrack = S.duration > 0 && S.mode !== 'off';

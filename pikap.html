@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" id="themeColor" content="#b3bd9c">
+<script>try{if(localStorage.getItem("kaset_theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<title>Pikap · Spotify</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Share+Tech+Mono&family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'DSEG7';src:url('https://cdn.jsdelivr.net/npm/dseg@0.46.0/fonts/DSEG7-Classic/DSEG7Classic-Regular.woff2') format('woff2');font-display:swap}
+:root{--bg:#121110;--edge:#2c2926;--txt:#e9e4da;--dim:#8d877c;--accent:#ff6a2b;
+  --lcd:#b3bd9c;--lcd-hi:#c3cca9;--lcd-lo:#9aa585;--ink:#1b2315;--ghost:rgba(27,35,21,.11);--ghost-hot:rgba(27,35,21,.17);--soft:rgba(27,35,21,.55);
+  --grid:rgba(0,0,0,.028);--shadow:rgba(25,32,18,.35);--bar-bg:rgba(27,35,21,.94);--bar-fg:#b3bd9c;--glow:none;
+  --digits:'DSEG7','Share Tech Mono',ui-monospace,monospace}
+html[data-theme=dark]{
+  --lcd:#151b11;--lcd-hi:#1d2517;--lcd-lo:#0c100a;--ink:#bccb9c;--ghost:rgba(188,203,156,.07);--ghost-hot:rgba(188,203,156,.13);--soft:rgba(188,203,156,.5);
+  --grid:rgba(0,0,0,.22);--shadow:rgba(0,0,0,.6);--bar-bg:rgba(188,203,156,.94);--bar-fg:#151b11;--glow:0 0 6px rgba(188,203,156,.45)}
+html{transition:background-color .3s}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:repeating-linear-gradient(0deg,var(--grid) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,var(--grid) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 35%,var(--lcd-hi),var(--lcd) 55%,var(--lcd-lo));background-attachment:fixed;color:var(--txt);font-family:Inter,system-ui,sans-serif;display:flex;justify-content:center;padding:28px 14px 90px}
+.wrap{margin:auto 0;width:100%;max-width:560px;display:flex;flex-direction:column;gap:18px}
+body{overflow-x:hidden}
+svg.deck{align-self:center;width:min(647px,calc(100vw - 28px));max-width:none;height:auto;overflow:visible;filter:drop-shadow(0 10px 12px var(--shadow));user-select:none;-webkit-user-select:none}
+svg.deck .hit{cursor:pointer}
+svg.deck .btxt{font:500 5.6px Inter,sans-serif;letter-spacing:.7px;fill:#d6d0c4}
+svg.deck .lbl{font:500 5.6px Inter,sans-serif;letter-spacing:1.2px;fill:var(--soft)}
+svg.deck .tick{fill:var(--soft)}
+html[data-theme=dark] svg.deck{filter:drop-shadow(0 0 .6px rgba(188,203,156,.55)) drop-shadow(0 10px 12px var(--shadow))}
+
+/* ---- LCD ekran ---- */
+.lcd{position:relative;padding:4px 2px 0;color:var(--ink)}
+.track{display:flex;align-items:baseline;gap:8px;margin-bottom:10px;font:15px/18px 'Share Tech Mono',monospace;letter-spacing:.5px;white-space:nowrap;overflow:hidden}
+.track b{flex:none;font:800 9px Inter,sans-serif;letter-spacing:1.2px;color:var(--soft)}
+.track .tt{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.track .ta{color:var(--soft)}
+html[data-theme=dark] .track .tt{text-shadow:var(--glow)}
+.times{height:52px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.times .col{display:flex;flex-direction:column;gap:4px}
+.times .lbl{line-height:11px;height:11px;font:700 9px Inter,sans-serif;letter-spacing:1.2px;color:var(--soft)}
+.times .mid{align-items:center}
+.times .right{align-items:flex-end}
+.seg7{position:relative;font-family:var(--digits);line-height:1;height:1em;white-space:nowrap}
+.seg7 .g{position:absolute;right:0;top:0;color:var(--ghost)}
+.seg7 span:last-child{position:relative}
+.big{font-size:32px;letter-spacing:1px}
+.med{font-size:16px}
+.vu{display:grid;grid-template-columns:12px 1fr 52px;gap:6px 8px;align-items:center;margin-top:12px}
+.vu .ch{font:800 10px Inter,sans-serif}
+.segs{display:grid;grid-template-columns:repeat(32,1fr);gap:2px}
+.seg{height:9px;background:var(--ghost);transform:skewX(-12deg)}
+.seg.hot{background:var(--ghost-hot)}
+.seg.on{background:var(--ink);box-shadow:var(--glow)}
+html[data-theme=dark] .seg7 span:last-child,html[data-theme=dark] .db span:last-child{text-shadow:var(--glow)}
+html[data-theme=dark] .key{box-shadow:var(--glow)}
+.db{position:relative;font-family:var(--digits);font-size:11px;line-height:13px;height:13px;text-align:right;white-space:nowrap}
+.db .g{position:absolute;right:0;top:0;color:var(--ghost)}
+.cnt{display:flex;align-items:baseline;gap:4px}
+.cnt i{font:700 12px Inter,sans-serif;color:var(--soft);font-style:normal}
+.scale{grid-column:2;display:flex;justify-content:space-between;font:700 8px Inter,sans-serif;color:var(--soft);position:relative;padding-top:3px;border-top:1px solid var(--soft)}
+.scale::after{content:'';position:absolute;right:0;top:-2px;width:19%;height:3px;background:var(--ink)}
+
+.progress{height:16px;display:flex;align-items:center;cursor:pointer;margin-top:10px}
+.progress i{display:block;height:3px;width:100%;background:var(--ghost);position:relative}
+.progress b{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--ink)}
+.progress b::after{content:'';position:absolute;right:-1px;top:-4px;width:2px;height:11px;background:var(--ink)}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin-top:6px}
+.controls{display:flex;gap:8px}
+.key{appearance:none;background:none;border:1.5px solid var(--ink);border-radius:5px;width:46px;height:32px;display:grid;place-items:center;color:var(--ink);cursor:pointer;padding:0}
+.key.play{width:56px}
+.key svg{width:15px;height:15px;fill:currentColor}
+.key:active,.key.on{background:var(--ink);color:var(--lcd)}
+.side{display:flex;justify-content:flex-end;gap:8px}
+#bTheme{width:34px;flex:none}
+.lside{display:flex;align-items:center;gap:8px;min-width:0}
+.key.mic{width:auto;padding:0 9px;gap:5px;display:flex;align-items:center}
+.key.mic b{font:800 9px Inter,sans-serif;letter-spacing:.8px}
+.key.mic.on svg{animation:blink 1.2s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+.status{font:700 9px/12px Inter,sans-serif;height:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;padding:7px 12px calc(7px + env(safe-area-inset-bottom));background:var(--bar-bg);color:var(--bar-fg);font:600 11px Inter,sans-serif;backdrop-filter:blur(4px)}
+.bar input{width:min(280px,46vw);height:28px;padding:0 9px;border:1px solid color-mix(in srgb,var(--bar-fg) 50%,transparent);border-radius:4px;background:transparent;color:var(--bar-fg);font:12px 'Share Tech Mono',monospace}
+.bar input::placeholder{color:color-mix(in srgb,var(--bar-fg) 55%,transparent)}
+.bbtn{height:28px;padding:0 12px;border:1px solid var(--bar-fg);border-radius:4px;background:var(--bar-fg);color:var(--bar-bg);font:700 11px Inter,sans-serif;cursor:pointer}
+.bbtn.ghostb{background:transparent;color:var(--bar-fg)}
+.bar small{flex-basis:100%;text-align:center;font:9.5px 'Share Tech Mono',monospace;opacity:.6;word-break:break-all}
+.hidden{display:none!important}
+@media (max-width:420px){.big{font-size:26px}.med{font-size:13px}.track{font-size:13px}.side .key.mic{padding:0 6px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<svg class="deck" viewBox="6 4 416 304" aria-label="Pikap">
+  <defs>
+    <linearGradient id="plinth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#232224"/><stop offset="1" stop-color="#151416"/>
+    </linearGradient>
+    <pattern id="brush" width="400" height="2" patternUnits="userSpaceOnUse">
+      <rect width="400" height="2" fill="transparent"/><rect width="400" height=".6" fill="rgba(255,255,255,.022)"/>
+    </pattern>
+    <radialGradient id="platterRim" r=".5">
+      <stop offset=".93" stop-color="#7d7b76"/><stop offset=".965" stop-color="#cfccc4"/><stop offset="1" stop-color="#5d5b57"/>
+    </radialGradient>
+    <radialGradient id="vinyl" r=".5">
+      <stop offset="0" stop-color="#1c1c1e"/><stop offset=".36" stop-color="#0d0d0e"/><stop offset=".37" stop-color="#18181a"/>
+      <stop offset=".96" stop-color="#0f0f10"/><stop offset=".985" stop-color="#1d1d20"/><stop offset="1" stop-color="#0a0a0b"/>
+    </radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".11"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8f8c86"/><stop offset=".45" stop-color="#eeebe4"/><stop offset="1" stop-color="#9a978f"/>
+    </linearGradient>
+    <radialGradient id="knob" cx=".4" cy=".35" r=".7">
+      <stop offset="0" stop-color="#55545a"/><stop offset="1" stop-color="#1a191c"/>
+    </radialGradient>
+    <clipPath id="recClip"><circle cx="160" cy="152" r="128"/></clipPath>
+    <clipPath id="labelClip"><circle cx="0" cy="0" r="42"/></clipPath>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter>
+  </defs>
+
+  <!-- tabla (strobo noktaları dönen grupta) -->
+  <circle cx="160" cy="152" r="141" fill="#0a0a0b"/>
+  <g id="platter" transform="translate(160 152)">
+    <circle r="138" fill="url(#platterRim)"/>
+    <g id="strobe" fill="#2b2a28"></g>
+    <circle r="131" fill="#141415"/>
+  </g>
+
+  <!-- plak -->
+  <g id="record" transform="translate(160 152)">
+    <circle r="128" fill="url(#vinyl)"/>
+    <g id="grooves" fill="none"></g>
+    <g clip-path="url(#labelClip)">
+      <circle r="42" fill="#d9cfb7"/>
+      <g id="labelText" font-family="'Architects Daughter','Comic Sans MS',cursive" text-anchor="middle">
+        <text id="lTitle" y="-6" font-size="8.4" fill="#1d1b18">BAĞLI DEĞİL</text>
+        <text id="lArtist" y="7" font-size="6.4" fill="#4a443a">Spotify'a bağlan</text>
+        <text y="24" font-family="Inter,sans-serif" font-weight="800" font-size="5.5" letter-spacing="1" fill="#4a443a">33⅓ RPM · A</text>
+      </g>
+      <image id="tCover" x="-42" y="-42" width="84" height="84" preserveAspectRatio="xMidYMid slice" href=""/>
+    </g>
+    <circle r="42" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/>
+    <circle cx="0" cy="-35" r="1.6" fill="rgba(0,0,0,.28)"/>
+  </g>
+  <!-- sabit yansıma (plakla dönmez) -->
+  <g clip-path="url(#recClip)" pointer-events="none">
+    <path d="M160 152 L60 24 L104 10 Z M160 152 L260 280 L216 294 Z" fill="url(#sheen)" opacity=".9"/>
+    <path d="M160 152 L20 92 L26 70 Z M160 152 L300 212 L294 234 Z" fill="#fff" opacity=".025"/>
+  </g>
+  <circle cx="160" cy="152" r="4.2" fill="url(#metal)" stroke="#555" stroke-width=".6"/>
+  <circle cx="160" cy="152" r="141" class="hit" id="hitPlatter" fill="transparent"/>
+
+  <!-- sağ panel: devir seçici, pitch -->
+  <text x="397" y="283.6" text-anchor="middle" class="lbl">PITCH</text>
+  <rect x="394" y="126" width="6" height="140" rx="3" fill="#0b0b0c"/>
+  <g class="tick"><rect x="384" y="195.5" width="6" height="1"/><rect x="404" y="195.5" width="6" height="1"/></g>
+  <rect id="pitchKnob" x="387" y="190" width="20" height="12" rx="2" fill="url(#metal)" stroke="#3a3936" stroke-width=".6"/>
+
+  <!-- düğme sırası: hepsi aynı yükseklikte, yazılar aynı taban çizgisinde -->
+  <g class="hit" id="pStart">
+    <rect x="14" y="270" width="52" height="22" rx="4" fill="#0d0d0e"/>
+    <rect id="pStartCap" x="16" y="271.5" width="48" height="19" rx="3" fill="url(#knob)" stroke="#000" stroke-width=".6"/>
+    <text x="40" y="283.6" text-anchor="middle" class="btxt">START · STOP</text>
+  </g>
+  <g class="hit" id="p33">
+    <rect x="278" y="270" width="24" height="22" rx="4" fill="#0d0d0e"/>
+    <rect x="280" y="271.5" width="20" height="19" rx="3" fill="url(#knob)" stroke="#000" stroke-width=".6"/>
+    <text x="290" y="283.6" text-anchor="middle" class="btxt">33</text>
+    <circle id="led33" cx="290" cy="264" r="1.8" fill="#ff6a2b"/>
+  </g>
+  <g class="hit" id="p45">
+    <rect x="306" y="270" width="24" height="22" rx="4" fill="#0d0d0e"/>
+    <rect x="308" y="271.5" width="20" height="19" rx="3" fill="url(#knob)" stroke="#000" stroke-width=".6"/>
+    <text x="318" y="283.6" text-anchor="middle" class="btxt">45</text>
+    <circle id="led45" cx="318" cy="264" r="1.8" fill="#3a2a22"/>
+  </g>
+  <!-- strobo lambası -->
+  <circle cx="30" cy="246" r="6" fill="#0d0d0e"/><circle id="strobeLamp" cx="30" cy="246" r="3.6" fill="#3a2a22"/>
+
+  <!-- ton kolu tabanı + dayanak -->
+  <circle cx="365" cy="58" r="27" fill="#0d0d0e"/>
+  <circle cx="365" cy="58" r="23" fill="url(#knob)" stroke="#000" stroke-width=".8"/>
+  <g transform="translate(352.5 196)"><rect x="-7" y="-6" width="14" height="14" rx="2" fill="#0d0d0e"/><path d="M-5 -3 h10 v3 a5 5 0 0 1 -10 0z" fill="#2a2a2d"/></g>
+  <!-- kaldırma kolu (cue) -->
+  <g id="cue"><rect x="388" y="88" width="16" height="7" rx="2" fill="#0d0d0e"/><rect id="cueLever" x="389" y="83" width="5" height="12" rx="1.5" fill="url(#metal)"/></g>
+
+  <!-- ton kolu: gölge + kol (pivot etrafında döner) -->
+  <g id="armShadow" opacity=".45" filter="url(#soft)">
+    <g id="armShadowRot">
+      <line x1="0" y1="-18" x2="0" y2="204" stroke="#000" stroke-width="5" stroke-linecap="round"/>
+      <rect x="-8" y="202" width="16" height="30" rx="2" fill="#000" transform="rotate(20 0 228)"/>
+    </g>
+  </g>
+  <g id="arm" transform="translate(365 58)">
+    <rect x="-10.5" y="-46" width="21" height="22" rx="4" fill="url(#metal)" stroke="#4a4844" stroke-width=".7"/>
+    <rect x="-10.5" y="-38" width="21" height="2" fill="rgba(0,0,0,.25)"/>
+    <line x1="0" y1="-26" x2="0" y2="204" stroke="#5f5d58" stroke-width="5.2" stroke-linecap="round"/>
+    <line x1="0" y1="-26" x2="0" y2="204" stroke="url(#metal)" stroke-width="3.8" stroke-linecap="round"/>
+    <line x1="-.8" y1="-24" x2="-.8" y2="202" stroke="rgba(255,255,255,.55)" stroke-width=".8"/>
+    <circle r="10" fill="#2a2a2d" stroke="#0c0c0d" stroke-width="1"/>
+    <circle r="4.2" fill="url(#metal)"/>
+    <g transform="rotate(20 0 228)">
+      <rect x="-7.5" y="202" width="15" height="31" rx="2" fill="#1c1c1e" stroke="#000" stroke-width=".7"/>
+      <rect x="-5.5" y="214" width="11" height="13" rx="1" fill="#3b3a3d"/>
+      <path d="M7.5 206 h9 a2 2 0 0 1 0 4 h-9z" fill="url(#metal)"/>
+      <circle cx="0" cy="228" r="1.2" fill="#ff6a2b"/>
+    </g>
+  </g>
+</svg>
+
+<div class="lcd">
+    <div class="track"><b>ÇALAN</b><span class="tt"><span id="dTitle">BAĞLI DEĞİL</span> <span class="ta" id="dArtist"></span></span></div>
+    <div class="times">
+      <div class="col"><span class="lbl">GEÇEN</span><div class="seg7 big"><span class="g">88:88</span><span id="elapsed">00:00</span></div></div>
+      <div class="col mid"><span class="lbl">DEVİR · RPM</span><div class="cnt"><div class="seg7 med"><span class="g">88.8</span><span id="rpm">00.0</span></div><i>/</i><div class="seg7 med"><span class="g">8888</span><span id="revs">0000</span></div></div></div>
+      <div class="col right"><span class="lbl">KALAN</span><div class="seg7 big"><span class="g">-88:88</span><span id="remain">-00:00</span></div></div>
+    </div>
+    <div class="vu">
+      <span class="ch">L</span><div class="segs" id="segL"></div><span class="db"><span class="g">-88.8</span><span id="dbL" style="position:relative">-40.0</span></span>
+      <span class="ch">R</span><div class="segs" id="segR"></div><span class="db"><span class="g">-88.8</span><span id="dbR" style="position:relative">-40.0</span></span>
+      <div class="scale"><span>-40</span><span>-30</span><span>-20</span><span>-10</span><span>-5</span><span>0</span><span>+3 dB</span></div>
+    </div>
+    <div class="progress" id="progress" title="İğneyi konuma indir"><i><b id="fill"></b></i></div>
+    <div class="ctl">
+      <div class="lside"><button class="key" id="bTheme" aria-label="Açık / koyu mod" title="Açık / koyu mod"></button><span class="status" id="status"></span></div>
+      <div class="controls">
+        <button class="key" id="bPrev" aria-label="Önceki parça"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
+        <button class="key play" id="bPlay" aria-label="Çal / Duraklat"></button>
+        <button class="key" id="bNext" aria-label="Sonraki parça"><svg viewBox="0 0 16 16"><path d="M11 2h2v12h-2zM2 2v12l8-6z"/></svg></button>
+      </div>
+      <div class="side">
+        <button class="key mic" id="bDust" aria-label="Plak cızırtısı" title="Plak cızırtısı (çalarken)"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="5" r=".9"/><circle cx="11.5" cy="11" r=".9"/><circle cx="12" cy="4.5" r=".7"/></svg><b>CIZ</b></button>
+        <button class="key mic" id="bMic" aria-label="Mikrofonla vumetre" title="Mikrofonla gerçek zamanlı vumetre"><svg viewBox="0 0 16 16"><path d="M8 1a2.5 2.5 0 0 0-2.5 2.5v4a2.5 2.5 0 0 0 5 0v-4A2.5 2.5 0 0 0 8 1zM3.5 7a.75.75 0 0 1 1.5 0 3 3 0 0 0 6 0 .75.75 0 0 1 1.5 0 4.5 4.5 0 0 1-3.75 4.44V13.5h2V15h-5.5v-1.5h2v-2.06A4.5 4.5 0 0 1 3.5 7z"/></svg><b>MİK</b></button>
+      </div>
+    </div>
+</div>
+
+<div class="bar" id="setup">
+  <input id="cid" placeholder="Spotify Client ID" autocomplete="off" spellcheck="false">
+  <button class="bbtn" id="bLogin">Bağlan</button>
+  <button class="bbtn ghostb" id="bDemo">Demo</button>
+  <small>Redirect URI: <span id="redir"></span></small>
+</div>
+<div class="bar hidden" id="connected">
+  <span id="who">Bağlı</span>
+  <button class="bbtn ghostb" id="bLogout">Bağlantıyı kes</button>
+</div>
+
+</div>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const SVGNS = 'http://www.w3.org/2000/svg';
+const REDIRECT = location.origin + location.pathname;
+const SCOPES = 'user-read-playback-state user-modify-playback-state user-read-currently-playing';
+/* kaset.html ile aynı anahtarlar: aynı sitede bir kez bağlanmak ikisine de yeter */
+const LS = {cid:'kaset_cid', ver:'kaset_verifier', tok:'kaset_token'};
+const ICON_PLAY = '<svg viewBox="0 0 16 16"><path d="M4 2v12l10-6z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 16 16"><path d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"/></svg>';
+$('redir').textContent = REDIRECT;
+$('cid').value = localStorage.getItem(LS.cid) || '';
+
+/* ---------- durum ---------- */
+const S = {mode:'off', playing:false, progress:0, duration:0, at:0, id:'', title:'', artist:'', cover:''};
+const now = () => performance.now();
+const cur = () => S.playing ? Math.min(S.duration, S.progress + (now() - S.at)) : S.progress;
+const status = (t='') => $('status').textContent = t;
+
+/* ---------- PKCE yetkilendirme ---------- */
+function randomString(n){const c='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';const a=crypto.getRandomValues(new Uint8Array(n));return Array.from(a,x=>c[x%c.length]).join('');}
+async function challenge(v){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));return btoa(String.fromCharCode(...new Uint8Array(h))).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_');}
+async function login(){
+  const cid = $('cid').value.trim(); if(!cid){status('Önce Client ID gir.');return;}
+  localStorage.setItem(LS.cid, cid);
+  const v = randomString(64); localStorage.setItem(LS.ver, v);
+  const p = new URLSearchParams({response_type:'code',client_id:cid,scope:SCOPES,code_challenge_method:'S256',code_challenge:await challenge(v),redirect_uri:REDIRECT});
+  location.href = 'https://accounts.spotify.com/authorize?' + p;
+}
+async function tokenRequest(body){
+  const r = await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)});
+  const j = await r.json(); if(!r.ok) throw new Error(j.error_description || j.error || 'token hatası');
+  const old = JSON.parse(localStorage.getItem(LS.tok) || '{}');
+  const t = {access:j.access_token, refresh:j.refresh_token || old.refresh, exp:Date.now() + (j.expires_in - 60)*1000};
+  localStorage.setItem(LS.tok, JSON.stringify(t)); return t;
+}
+async function token(){
+  let t = JSON.parse(localStorage.getItem(LS.tok) || 'null'); if(!t) return null;
+  if(Date.now() > t.exp) t = await tokenRequest({grant_type:'refresh_token',refresh_token:t.refresh,client_id:localStorage.getItem(LS.cid)});
+  return t.access;
+}
+async function api(path, opt={}, retry=true){
+  const tk = await token(); if(!tk) throw new Error('Bağlı değil');
+  const r = await fetch('https://api.spotify.com/v1' + path, {...opt, headers:{Authorization:'Bearer ' + tk}});
+  if(r.status === 401 && retry){const t=JSON.parse(localStorage.getItem(LS.tok));t.exp=0;localStorage.setItem(LS.tok,JSON.stringify(t));return api(path,opt,false);}
+  if(r.status === 204 || r.status === 202) return null;
+  const txt = await r.text(); let j = null; try{j = txt ? JSON.parse(txt) : null;}catch(e){}
+  if(!r.ok){const e = new Error((j && j.error && j.error.message) || ('HTTP ' + r.status)); e.status = r.status; throw e;}
+  return j;
+}
+
+
+/* ---------- pikap sesleri (Web Audio ile sentezlenir, dosya gerekmez) ---------- */
+let AC = null;
+function ac(){ if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); return AC; }
+function noiseBurst(c, t, dur, freq, q, gain){
+  const len = Math.floor(c.sampleRate*dur), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/len, 3);
+  const src = c.createBufferSource(); src.buffer = buf;
+  const f = c.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=q;
+  const g = c.createGain(); g.gain.value = gain;
+  src.connect(f).connect(g).connect(c.destination); src.start(t);
+}
+function thump(c, t, f0, f1, dur, gain){
+  const o = c.createOscillator(), g = c.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(gain,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t+dur+.02);
+}
+function crackleBuffer(c, secs, density){
+  const len = Math.floor(c.sampleRate*secs), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for(let i=0;i<len;i++){
+    d[i] = (Math.random()*2-1) * .018;                         // yüzey hışırtısı
+    if(Math.random() < density){                                // toz tıkırtısı
+      const a = (Math.random()*2-1) * (.25 + Math.random()*.6), n = 6 + Math.floor(Math.random()*30);
+      for(let k=0;k<n && i+k<len;k++) d[i+k] += a * Math.pow(1-k/n, 2) * (k%2 ? -1 : 1);
+    }
+  }
+  return buf;
+}
+function crackleOnce(c, t, dur, gain){
+  const src = c.createBufferSource(); src.buffer = crackleBuffer(c, dur, .0012);
+  const f = c.createBiquadFilter(); f.type='highpass'; f.frequency.value=900;
+  const g = c.createGain(); g.gain.setValueAtTime(gain,t); g.gain.linearRampToValueAtTime(0,t+dur);
+  src.connect(f).connect(g).connect(c.destination); src.start(t);
+}
+function needleDrop(c, t){ thump(c,t,95,38,.14,.6); noiseBurst(c,t,.03,1800,1,.5); crackleOnce(c,t+.02,.45,.5); }
+function needleLift(c, t){ noiseBurst(c,t,.025,3600,2,.35); }
+function sfx(kind){
+  try{
+    const c = ac(), t = c.currentTime + .005;
+    if(kind==='toggle'){            // başlat/durdur tuşu: tok bir "klak"
+      noiseBurst(c,t,.04,2000,1.2,.8); thump(c,t,150,60,.08,.45);
+    }else{                          // küçük tuşlar (iğne sesleri kolun hareketinden gelir)
+      noiseBurst(c,t,.025,3400,2,.4);
+    }
+  }catch(e){}
+}
+/* sürekli plak cızırtısı: yalnızca tabla dönerken ve iğne plaktayken duyulur */
+const DUST = {on:false, g:null};
+function dustInit(){
+  if(DUST.g) return;
+  const c = ac(), src = c.createBufferSource(); src.buffer = crackleBuffer(c, 4, .00035); src.loop = true;
+  const f = c.createBiquadFilter(); f.type='highpass'; f.frequency.value=700;
+  const lp = c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=9000;
+  DUST.g = c.createGain(); DUST.g.gain.value = 0;
+  src.connect(f).connect(lp).connect(DUST.g).connect(c.destination); src.start();
+}
+function dustToggle(force){
+  DUST.on = typeof force==='boolean' ? force : !DUST.on;
+  if(DUST.on){ try{ dustInit(); }catch(e){ DUST.on=false; } }
+  $('bDust').classList.toggle('on', DUST.on);
+  try{ localStorage.setItem('pikap_dust', DUST.on ? '1' : '0'); }catch(e){}
+}
+
+/* ---------- Spotify durum okuma & kontrol ---------- */
+async function poll(){
+  if(S.mode !== 'spotify') return;
+  try{
+    const p = await api('/me/player');
+    if(!p || !p.item){ S.playing=false; setTrack({id:'',title:'Şu an çalan yok',artist:'Spotify\'da bir şey çalmaya başla',cover:'',duration:0}); S.progress=0; return; }
+    const it = p.item;
+    setTrack({id:it.id, title:it.name, artist:(it.artists||(it.show?[it.show]:[])).map(a=>a.name).join(', '), cover:((it.album&&it.album.images[0])||(it.images&&it.images[0])||{}).url||'', duration:it.duration_ms});
+    S.progress = p.progress_ms || 0; S.at = now(); S.playing = p.is_playing;
+    status(p.device ? p.device.name : '');
+  }catch(e){ status('Okuma hatası: ' + e.message); }
+}
+async function command(kind){
+  sfx(typeof kind==='number' ? 'seek' : kind);
+  if(S.mode === 'demo') return demoCommand(kind);
+  if(S.mode !== 'spotify') return;
+  try{
+    if(kind==='next') await api('/me/player/next',{method:'POST'});
+    if(kind==='prev') await api('/me/player/previous',{method:'POST'});
+    if(kind==='toggle'){ await api(S.playing ? '/me/player/pause' : '/me/player/play',{method:'PUT'}); S.progress=cur(); S.at=now(); S.playing=!S.playing; }
+    if(typeof kind === 'number'){ await api('/me/player/seek?position_ms=' + Math.round(kind),{method:'PUT'}); S.progress=kind; S.at=now(); }
+    setTimeout(poll, 350); setTimeout(poll, 1200);
+  }catch(e){
+    if(e.status===403) status('Kontrol reddedildi: Premium hesap gerekiyor.');
+    else if(e.status===404) status('Aktif cihaz yok — Spotify\'ı bir cihazda aç.');
+    else status('Komut hatası: ' + e.message);
+  }
+}
+
+/* ---------- demo modu ---------- */
+const DEMO = [
+  {id:'d1',title:'Gece Otobüsü',artist:'Demo Plağı',duration:187000},
+  {id:'d2',title:'Moda Sahili',artist:'Demo Plağı',duration:224000},
+  {id:'d3',title:'Son Vapur',artist:'Demo Plağı',duration:161000}];
+let di = 0;
+function demoLoad(i, play=true){ di=(i+DEMO.length)%DEMO.length; setTrack({...DEMO[di],cover:''}); S.progress=0; S.at=now(); S.playing=play; }
+function demoCommand(k){
+  if(k==='next') demoLoad(di+1);
+  if(k==='prev') cur()>3000 ? (S.progress=0,S.at=now()) : demoLoad(di-1);
+  if(k==='toggle'){ S.progress=cur(); S.at=now(); S.playing=!S.playing; }
+  if(typeof k==='number'){ S.progress=k; S.at=now(); }
+}
+
+/* ---------- ekran ---------- */
+const fmt = ms => { const s=Math.max(0,Math.floor(ms/1000)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
+const clip = (t,n) => t.length>n ? t.slice(0,n-1)+'…' : t;
+let seed = {bpm:120, energy:.62, ph:0};
+function setTrack(t){
+  if(t.id === S.id && t.title === S.title){ S.duration = t.duration; return; }
+  Object.assign(S,{id:t.id,title:t.title,artist:t.artist,cover:t.cover,duration:t.duration});
+  $('dTitle').textContent = t.title.toLocaleUpperCase('tr');
+  $('dArtist').textContent = t.artist ? '· ' + t.artist : '';
+  $('lTitle').textContent = clip(t.title.toLocaleUpperCase('tr'), 18);
+  $('lArtist').textContent = clip(t.artist, 26);
+  $('tCover').setAttribute('href', t.cover || '');
+  $('tCover').style.display = t.cover ? '' : 'none';
+  let h = 0; for(const c of (t.id||t.title)) h = (h*31 + c.charCodeAt(0)) >>> 0;
+  seed = {bpm:84 + h%66, energy:.52 + ((h>>8)%20)/100, ph:(h%1000)/159};
+}
+$('tCover').style.display = 'none';
+
+/* LCD vumetre: 32 segment, son 6'sı 0 dB üstü (taklit; Spotify ses verisi vermiyor) */
+const N = 32, HOT = 26;
+function buildSegs(el){ for(let i=0;i<N;i++){const d=document.createElement('div'); d.className='seg'+(i>=HOT?' hot':''); el.appendChild(d);} return [...el.children]; }
+const segs = [buildSegs($('segL')), buildSegs($('segR'))];
+const ch = [{l:0,pk:0,pkT:0},{l:0,pk:0,pkT:0}];
+/* ---------- mikrofon: gerçek zamanlı vumetre ---------- */
+const MIC = {on:false, stream:null, src:null, an:[], buf:null};
+async function micToggle(){
+  sfx('key');
+  if(MIC.on) return micOff();
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ status('Tarayıcı mikrofonu desteklemiyor'); return; }
+  try{
+    const st = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:{ideal:2}}});
+    const c = ac(), src = c.createMediaStreamSource(st);
+    const chs = st.getAudioTracks()[0].getSettings().channelCount || 1;
+    const mk = () => { const a = c.createAnalyser(); a.fftSize = 2048; return a; };
+    if(chs >= 2){ const sp = c.createChannelSplitter(2); src.connect(sp); const a0 = mk(), a1 = mk(); sp.connect(a0,0); sp.connect(a1,1); MIC.an = [a0,a1]; }
+    else { const a = mk(); src.connect(a); MIC.an = [a,a]; }
+    Object.assign(MIC, {on:true, stream:st, src, buf:new Float32Array(2048)});
+    $('bMic').classList.add('on'); status(chs >= 2 ? 'Mik · stereo' : 'Mik · mono');
+  }catch(e){ status(e && e.name === 'NotAllowedError' ? 'Mikrofon izni verilmedi' : 'Mikrofon açılamadı'); }
+}
+function micOff(){
+  if(MIC.stream) MIC.stream.getTracks().forEach(t => t.stop());
+  try{ MIC.src && MIC.src.disconnect(); }catch(e){}
+  Object.assign(MIC, {on:false, stream:null, src:null, an:[]});
+  $('bMic').classList.remove('on'); status(S.mode==='demo' ? 'Demo modu' : '');
+}
+/* RMS → dB; 0 VU = -18 dBFS (stüdyo referansı) */
+function micLevel(i){
+  const a = MIC.an[i]; a.getFloatTimeDomainData(MIC.buf);
+  let sum = 0; for(let k=0;k<MIC.buf.length;k++) sum += MIC.buf[k]*MIC.buf[k];
+  const db = 20*Math.log10(Math.sqrt(sum/MIC.buf.length) + 1e-9) + 18;
+  return Math.max(0, Math.min(1, (db + 40) / 43));
+}
+
+function vuTarget(i,t){
+  if(MIC.on) return micLevel(i);
+  if(!S.playing || arm.lift > .5) return 0;
+  const beat = Math.pow(Math.max(0, Math.sin((t/1000)*Math.PI*(seed.bpm/60) + seed.ph)), 10);
+  const n = (Math.sin(t*.0131+i*1.7+seed.ph)+Math.sin(t*.0057+i)+Math.sin(t*.0231+i*2.3))/3;
+  const fade = S.duration ? Math.min(1, cur()/2500, (S.duration-cur())/3000) : 1;
+  return Math.max(0, Math.min(1, (seed.energy + .16*n + .28*beat + (Math.random()-.5)*.1) * Math.max(0,fade) * Math.min(1, deck.w/deck.w0())));
+}
+function drawVU(t, dt){
+  ch.forEach((c,i) => {
+    const tg = vuTarget(i,t);
+    c.l += (tg - c.l) * Math.min(1, dt / (tg > c.l ? 35 : 260));
+    const lit = Math.round(c.l * N);
+    if(lit-1 >= c.pk || t - c.pkT > 900){ c.pk = lit-1; c.pkT = t; }
+    segs[i].forEach((s,k) => s.classList.toggle('on', k < lit || (k === c.pk && c.pk > 0)));
+    const db = -40 + 43*c.l;
+    $(i? 'dbR':'dbL').textContent = (db>=0?'!':'-') + Math.abs(db).toFixed(1).padStart(4,'0');
+  });
+}
+
+/* ---------- plak & tabla ---------- */
+const CX = 160, CY = 152, R_OUT = 125, R_IN = 50;
+(function buildGrooves(){
+  const g = $('grooves');
+  for(let r=R_IN; r<=R_OUT+1; r+=1.35){
+    const c = document.createElementNS(SVGNS,'circle'); c.setAttribute('r', r.toFixed(2));
+    const a = .035 + .03*Math.sin(r*1.7) + (Math.random()*.02);
+    c.setAttribute('stroke', `rgba(255,255,255,${a.toFixed(3)})`); c.setAttribute('stroke-width','.55'); g.appendChild(c);
+  }
+  // giriş ve çıkış (run-out) bantları
+  for(const [r,w,a] of [[R_OUT+1.8,1.4,.09],[R_IN-2.5,3,.05],[44.5,1,.07]]){
+    const c = document.createElementNS(SVGNS,'circle'); c.setAttribute('r', r); c.setAttribute('stroke', `rgba(255,255,255,${a})`); c.setAttribute('stroke-width', w); g.appendChild(c);
+  }
+  const s = $('strobe');
+  for(let i=0;i<90;i++){ // kenar strobo noktaları
+    const rc = document.createElementNS(SVGNS,'rect'); rc.setAttribute('x','-1.3'); rc.setAttribute('y','-137'); rc.setAttribute('width','2.6'); rc.setAttribute('height','3');
+    rc.setAttribute('transform', `rotate(${i*4})`); s.appendChild(rc);
+  }
+})();
+/* devir: 33⅓ veya 45; tabla eylemsizlikle hızlanır / yavaşlar */
+const deck = {rpm:33.333, w:0, ang:0, revs:0, w0(){ return this.rpm*6/1000; }}; // derece/ms
+function setRpm(r){
+  deck.rpm = r; sfx('key');
+  $('led33').setAttribute('fill', r<40 ? '#ff6a2b' : '#3a2a22');
+  $('led45').setAttribute('fill', r>40 ? '#ff6a2b' : '#3a2a22');
+}
+
+/* ton kolu: pivot (365,58), boy 228; iğnenin plak merkezine uzaklığından açıyı bul */
+const PX = 365, PY = 58, ARM_L = 228, REST = 4;
+function needleR(phi){ const a = phi*Math.PI/180; return Math.hypot(PX - ARM_L*Math.sin(a) - CX, PY + ARM_L*Math.cos(a) - CY); }
+function phiFor(r){ let lo = 0, hi = 60; for(let k=0;k<30;k++){ const m=(lo+hi)/2; needleR(m) > r ? lo = m : hi = m; } return (lo+hi)/2; }
+const arm = {phi:REST, lift:1, target:REST, down:false};
+let lastId = null;
+function drawDeck(dt){
+  const hasTrack = S.duration > 0 && S.mode !== 'off';
+  const p = hasTrack ? Math.min(1, cur()/S.duration) : 0;
+  arm.target = hasTrack && S.playing ? phiFor(R_OUT - (R_OUT - R_IN)*p) : REST;
+  // parça değişince kol kalkıp başa döner (yumuşak geçiş)
+  const diff = arm.target - arm.phi, moving = Math.abs(diff) > .25;
+  const up = moving || arm.target === REST;
+  arm.lift += ((up ? 1 : 0) - arm.lift) * Math.min(1, dt/(up ? 90 : 220));
+  const down = arm.lift < .5;
+  if(down !== arm.down){ arm.down = down; if(AC && AC.state === 'running'){ const t0 = AC.currentTime + .005; down ? needleDrop(AC, t0) : needleLift(AC, t0); } }
+  if(arm.lift > .6 || !moving) arm.phi += diff * Math.min(1, dt/(moving ? 260 : 60));
+  const sh = 3 + 7*arm.lift;
+  $('arm').setAttribute('transform', `translate(${PX} ${PY}) rotate(${arm.phi.toFixed(3)})`);
+  $('armShadowRot').setAttribute('transform', `translate(${PX+sh} ${PY+sh*1.2}) rotate(${arm.phi.toFixed(3)})`);
+  $('cueLever').setAttribute('y', (83 - 5*arm.lift).toFixed(2));
+
+  // tabla: çalarken hedef hız, değilse durur (motor ~0.6 sn'de kalkar, ~1.8 sn'de söner)
+  const wT = S.playing && hasTrack ? deck.w0() : 0;
+  deck.w += (wT - deck.w) * Math.min(1, dt / (wT > deck.w ? 260 : 700));
+  if(Math.abs(deck.w) < 1e-5) deck.w = 0;
+  deck.ang = (deck.ang + deck.w*dt) % 360; deck.revs += deck.w*dt/360;
+  const rot = `translate(${CX} ${CY}) rotate(${deck.ang.toFixed(2)})`;
+  $('record').setAttribute('transform', rot); $('platter').setAttribute('transform', rot);
+  $('strobeLamp').setAttribute('fill', deck.w > 0 ? '#ff6a2b' : '#3a2a22');
+  $('pStartCap').setAttribute('y', S.playing ? '272.5' : '271.5');
+  $('rpm').textContent = (deck.w/.006).toFixed(1).padStart(4,'0');
+  $('revs').textContent = String(Math.floor(deck.revs) % 10000).padStart(4,'0');
+
+  if(DUST.g){
+    const lvl = DUST.on && arm.lift < .3 ? .9 * Math.min(1, deck.w/deck.w0()) : 0;
+    DUST.g.gain.setTargetAtTime(lvl, AC.currentTime, .05);
+  }
+}
+
+let last = now(), wasPlaying = null;
+function frame(t){
+  const dt = Math.min(100, t - last); last = t;
+  if(S.mode==='demo' && S.playing && cur() >= S.duration) demoLoad(di+1);
+  const c = cur();
+  $('elapsed').textContent = fmt(c);
+  $('remain').textContent = '-' + fmt(S.duration - c);
+  $('fill').style.width = (S.duration ? c/S.duration*100 : 0) + '%';
+  if(wasPlaying !== S.playing){ $('bPlay').innerHTML = S.playing ? ICON_PAUSE : ICON_PLAY; wasPlaying = S.playing; }
+  drawDeck(dt); drawVU(t, dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- olaylar ---------- */
+$('bPrev').onclick = () => command('prev');
+$('bNext').onclick = () => command('next');
+$('bPlay').onclick = () => command('toggle');
+$('pStart').onclick = () => command('toggle');
+$('p33').onclick = () => setRpm(33.333);
+$('p45').onclick = () => setRpm(45);
+$('bMic').onclick = micToggle;
+$('bDust').onclick = () => { sfx('key'); dustToggle(); };
+/* plağın üstüne tıklamak iğneyi o noktaya indirir (dış kenar = baş, iç = son) */
+$('hitPlatter').onclick = e => {
+  if(!S.duration) return;
+  const pt = e.currentTarget.ownerSVGElement.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(e.currentTarget.getScreenCTM().inverse());
+  const r = Math.hypot(q.x - CX, q.y - CY); if(r < R_IN - 4 || r > R_OUT + 4) return;
+  command(Math.max(0, Math.min(1, (R_OUT - r)/(R_OUT - R_IN))) * S.duration);
+};
+/* ---------- açık / koyu mod (negatif LCD) ---------- */
+const ICON_SUN = '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.2"/><path d="M7.25 0h1.5v2.5h-1.5zM7.25 13.5h1.5V16h-1.5zM0 7.25h2.5v1.5H0zM13.5 7.25H16v1.5h-2.5zM2.1 3.16l1.06-1.06 1.77 1.77-1.06 1.06zM11.07 12.13l1.06-1.06 1.77 1.77-1.06 1.06zM2.1 12.84l1.77-1.77 1.06 1.06-1.77 1.77zM11.07 3.87l1.77-1.77 1.06 1.06-1.77 1.77z"/></svg>';
+const ICON_MOON = '<svg viewBox="0 0 16 16"><path d="M6.2 1.2A6.8 6.8 0 1 0 14.8 9.8 5.6 5.6 0 0 1 6.2 1.2z"/></svg>';
+function applyTheme(dark){
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('bTheme').innerHTML = dark ? ICON_SUN : ICON_MOON;
+  $('themeColor').setAttribute('content', dark ? '#151b11' : '#b3bd9c');
+  try{ localStorage.setItem('kaset_theme', dark ? 'dark' : 'light'); }catch(e){}
+}
+applyTheme(document.documentElement.dataset.theme === 'dark');
+$('bTheme').onclick = () => { sfx('key'); applyTheme(document.documentElement.dataset.theme !== 'dark'); };
+/* cızırtı tercihi hatırlanır; ses ancak ilk dokunuştan sonra başlatılabilir */
+let wantDust = false; try{ wantDust = localStorage.getItem('pikap_dust') === '1'; }catch(e){}
+if(wantDust){ $('bDust').classList.add('on'); const go = () => { dustToggle(true); removeEventListener('pointerdown', go); removeEventListener('keydown', go); }; addEventListener('pointerdown', go); addEventListener('keydown', go); }
+
+$('progress').onclick = e => { if(!S.duration) return; const r = e.currentTarget.getBoundingClientRect(); command((e.clientX - r.left)/r.width * S.duration); };
+document.addEventListener('keydown', e => { if(e.target.tagName==='INPUT') return; if(e.code==='Space'){e.preventDefault();command('toggle');} if(e.code==='ArrowRight')command('next'); if(e.code==='ArrowLeft')command('prev'); if(e.code==='KeyM')micToggle(); if(e.code==='KeyC'){sfx('key');dustToggle();} if(e.code==='Digit3')setRpm(33.333); if(e.code==='Digit4')setRpm(45); });
+$('bLogin').onclick = login;
+$('bDemo').onclick = () => { S.mode='demo'; demoLoad(0); status('Demo modu'); };
+$('bLogout').onclick = () => { localStorage.removeItem(LS.tok); location.reload(); };
+document.addEventListener('visibilitychange', () => { if(!document.hidden) poll(); });
+
+function startSpotify(){
+  S.mode = 'spotify'; $('setup').classList.add('hidden'); $('connected').classList.remove('hidden');
+  api('/me').then(m => $('who').textContent = 'Bağlı: ' + (m.display_name || m.id)).catch(()=>{});
+  poll(); setInterval(poll, 1500);
+}
+(async () => {
+  const q = new URLSearchParams(location.search);
+  if(q.get('error')){ status('Yetki verilmedi: ' + q.get('error')); history.replaceState(null,'',REDIRECT); return; }
+  if(q.get('code')){
+    try{ await tokenRequest({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIRECT,client_id:localStorage.getItem(LS.cid),code_verifier:localStorage.getItem(LS.ver)}); }
+    catch(e){ status('Giriş hatası: ' + e.message); history.replaceState(null,'',REDIRECT); return; }
+    history.replaceState(null,'',REDIRECT);
+  }
+  if(localStorage.getItem(LS.tok)) startSpotify();
+})();
+})();
+</script>
+</body>
+</html>

@@ -19,15 +19,15 @@ html[data-theme=dark]{
   --grid:rgba(0,0,0,.22);--shadow:rgba(0,0,0,.6);--bar-bg:rgba(188,203,156,.94);--bar-fg:#151b11;--glow:0 0 6px rgba(188,203,156,.45)}
 html{transition:background-color .3s}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:repeating-linear-gradient(0deg,var(--grid) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,var(--grid) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 35%,var(--lcd-hi),var(--lcd) 55%,var(--lcd-lo));background-attachment:fixed;color:var(--txt);font-family:Inter,system-ui,sans-serif;display:flex;justify-content:center;padding:28px 14px 90px}
-.wrap{margin:auto 0;width:100%;max-width:560px;display:flex;flex-direction:column;gap:18px}
+body{margin:0;min-height:100vh;background:repeating-linear-gradient(0deg,var(--grid) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,var(--grid) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 35%,var(--lcd-hi),var(--lcd) 55%,var(--lcd-lo));background-attachment:fixed;color:var(--txt);font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:0 14px 90px}
+.wrap{margin:0;width:100%;max-width:560px;display:flex;flex-direction:column;gap:18px}
 body{overflow-x:hidden}
-svg.deck{align-self:center;width:min(647px,calc(100vw - 28px));max-width:none;height:auto;overflow:visible;filter:drop-shadow(0 10px 12px var(--shadow));user-select:none;-webkit-user-select:none}
+svg.deck{display:block;flex:none;align-self:center;max-width:none;height:auto;overflow:visible;user-select:none;-webkit-user-select:none}
+.deckbox{width:100vw;display:flex;justify-content:center;overflow:hidden;flex:none}
 svg.deck .hit{cursor:pointer}
 svg.deck .btxt{font:500 5.6px Inter,sans-serif;letter-spacing:.7px;fill:#d6d0c4}
 svg.deck .lbl{font:500 5.6px Inter,sans-serif;letter-spacing:1.2px;fill:var(--soft)}
 svg.deck .tick{fill:var(--soft)}
-html[data-theme=dark] svg.deck{filter:drop-shadow(0 0 .6px rgba(188,203,156,.55)) drop-shadow(0 10px 12px var(--shadow))}
 
 /* ---- LCD ekran ---- */
 .lcd{position:relative;padding:4px 2px 0;color:var(--ink)}
@@ -92,16 +92,9 @@ html[data-theme=dark] .key{box-shadow:var(--glow)}
 </style>
 </head>
 <body>
-<div class="wrap">
-
-<svg class="deck" viewBox="6 4 416 304" aria-label="Pikap">
+<div class="deckbox">
+<svg class="deck" id="deck" viewBox="0 0 400 400" aria-label="Pikap">
   <defs>
-    <linearGradient id="plinth" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#232224"/><stop offset="1" stop-color="#151416"/>
-    </linearGradient>
-    <pattern id="brush" width="400" height="2" patternUnits="userSpaceOnUse">
-      <rect width="400" height="2" fill="transparent"/><rect width="400" height=".6" fill="rgba(255,255,255,.022)"/>
-    </pattern>
     <radialGradient id="platterRim" r=".5">
       <stop offset=".93" stop-color="#7d7b76"/><stop offset=".965" stop-color="#cfccc4"/><stop offset="1" stop-color="#5d5b57"/>
     </radialGradient>
@@ -120,9 +113,16 @@ html[data-theme=dark] .key{box-shadow:var(--glow)}
     </radialGradient>
     <clipPath id="recClip"><circle cx="160" cy="152" r="128"/></clipPath>
     <clipPath id="labelClip"><circle cx="0" cy="0" r="42"/></clipPath>
+    <filter id="ds" color-interpolation-filters="sRGB" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000" flood-opacity=".38"/></filter>
+    <filter id="dsDark" color-interpolation-filters="sRGB" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation=".35" flood-color="#ffffff" flood-opacity=".16"/><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000" flood-opacity=".65"/></filter>
+    <!-- düğmeler için geniş filtre alanı: gölge kesilmesin -->
+    <filter id="dsBtn" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-40" y="200" width="520" height="140"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000" flood-opacity=".38"/></filter>
+    <filter id="dsBtnDark" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-40" y="200" width="520" height="140"><feDropShadow dx="0" dy="0" stdDeviation=".35" flood-color="#ffffff" flood-opacity=".16"/><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000" flood-opacity=".65"/></filter>
     <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter>
   </defs>
 
+  <!-- plak, tabla ve kol: JS ile ortalanır ve ölçeklenir (iç koordinatlar sabit) -->
+  <g id="tt">
   <!-- tabla (strobo noktaları dönen grupta) -->
   <circle cx="160" cy="152" r="141" fill="#0a0a0b"/>
   <g id="platter" transform="translate(160 152)">
@@ -155,63 +155,72 @@ html[data-theme=dark] .key{box-shadow:var(--glow)}
   <circle cx="160" cy="152" r="4.2" fill="url(#metal)" stroke="#555" stroke-width=".6"/>
   <circle cx="160" cy="152" r="141" class="hit" id="hitPlatter" fill="transparent"/>
 
-  <!-- sağ panel: devir seçici, pitch -->
-  <text x="397" y="283.6" text-anchor="middle" class="lbl">PITCH</text>
-  <rect x="394" y="126" width="6" height="140" rx="3" fill="#0b0b0c"/>
-  <g class="tick"><rect x="384" y="195.5" width="6" height="1"/><rect x="404" y="195.5" width="6" height="1"/></g>
-  <rect id="pitchKnob" x="387" y="190" width="20" height="12" rx="2" fill="url(#metal)" stroke="#3a3936" stroke-width=".6"/>
-
-  <!-- düğme sırası: hepsi aynı yükseklikte, yazılar aynı taban çizgisinde -->
-  <g class="hit" id="pStart">
-    <rect x="14" y="270" width="52" height="22" rx="4" fill="#0d0d0e"/>
-    <rect id="pStartCap" x="16" y="271.5" width="48" height="19" rx="3" fill="url(#knob)" stroke="#000" stroke-width=".6"/>
-    <text x="40" y="283.6" text-anchor="middle" class="btxt">START · STOP</text>
-  </g>
-  <g class="hit" id="p33">
-    <rect x="278" y="270" width="24" height="22" rx="4" fill="#0d0d0e"/>
-    <rect x="280" y="271.5" width="20" height="19" rx="3" fill="url(#knob)" stroke="#000" stroke-width=".6"/>
-    <text x="290" y="283.6" text-anchor="middle" class="btxt">33</text>
-    <circle id="led33" cx="290" cy="264" r="1.8" fill="#ff6a2b"/>
-  </g>
-  <g class="hit" id="p45">
-    <rect x="306" y="270" width="24" height="22" rx="4" fill="#0d0d0e"/>
-    <rect x="308" y="271.5" width="20" height="19" rx="3" fill="url(#knob)" stroke="#000" stroke-width=".6"/>
-    <text x="318" y="283.6" text-anchor="middle" class="btxt">45</text>
-    <circle id="led45" cx="318" cy="264" r="1.8" fill="#3a2a22"/>
-  </g>
-  <!-- strobo lambası -->
-  <circle cx="30" cy="246" r="6" fill="#0d0d0e"/><circle id="strobeLamp" cx="30" cy="246" r="3.6" fill="#3a2a22"/>
 
   <!-- ton kolu tabanı + dayanak -->
-  <circle cx="365" cy="58" r="27" fill="#0d0d0e"/>
-  <circle cx="365" cy="58" r="23" fill="url(#knob)" stroke="#000" stroke-width=".8"/>
-  <g transform="translate(352.5 196)"><rect x="-7" y="-6" width="14" height="14" rx="2" fill="#0d0d0e"/><path d="M-5 -3 h10 v3 a5 5 0 0 1 -10 0z" fill="#2a2a2d"/></g>
-  <!-- kaldırma kolu (cue) -->
-  <g id="cue"><rect x="388" y="88" width="16" height="7" rx="2" fill="#0d0d0e"/><rect id="cueLever" x="389" y="83" width="5" height="12" rx="1.5" fill="url(#metal)"/></g>
+  <circle cx="332" cy="32" r="27" fill="#0d0d0e"/>
+  <circle cx="332" cy="32" r="23" fill="url(#knob)" stroke="#000" stroke-width=".8"/>
+  <g transform="translate(317 200)"><rect x="-7" y="-6" width="14" height="14" rx="2" fill="#0d0d0e"/><path d="M-5 -3 h10 v3 a5 5 0 0 1 -10 0z" fill="#2a2a2d"/></g>
+  <g id="cue"><rect x="350" y="61" width="16" height="7" rx="2" fill="#0d0d0e"/><rect id="cueLever" x="351" y="56" width="5" height="12" rx="1.5" fill="url(#metal)"/></g>
 
   <!-- ton kolu: gölge + kol (pivot etrafında döner) -->
   <g id="armShadow" opacity=".45" filter="url(#soft)">
     <g id="armShadowRot">
-      <line x1="0" y1="-18" x2="0" y2="204" stroke="#000" stroke-width="5" stroke-linecap="round"/>
-      <rect x="-8" y="202" width="16" height="30" rx="2" fill="#000" transform="rotate(20 0 228)"/>
+      <line x1="0" y1="-18" x2="0" y2="216" stroke="#000" stroke-width="5" stroke-linecap="round"/>
+      <rect x="-8" y="214" width="16" height="30" rx="2" fill="#000" transform="rotate(20 0 240)"/>
     </g>
   </g>
-  <g id="arm" transform="translate(365 58)">
+  <g id="arm" transform="translate(332 32)">
     <rect x="-10.5" y="-46" width="21" height="22" rx="4" fill="url(#metal)" stroke="#4a4844" stroke-width=".7"/>
     <rect x="-10.5" y="-38" width="21" height="2" fill="rgba(0,0,0,.25)"/>
-    <line x1="0" y1="-26" x2="0" y2="204" stroke="#5f5d58" stroke-width="5.2" stroke-linecap="round"/>
-    <line x1="0" y1="-26" x2="0" y2="204" stroke="url(#metal)" stroke-width="3.8" stroke-linecap="round"/>
-    <line x1="-.8" y1="-24" x2="-.8" y2="202" stroke="rgba(255,255,255,.55)" stroke-width=".8"/>
+    <line x1="0" y1="-26" x2="0" y2="216" stroke="#5f5d58" stroke-width="5.2" stroke-linecap="round"/>
+    <line x1="0" y1="-26" x2="0" y2="216" stroke="url(#metal)" stroke-width="3.8" stroke-linecap="round"/>
+    <line x1="-.8" y1="-24" x2="-.8" y2="214" stroke="rgba(255,255,255,.55)" stroke-width=".8"/>
     <circle r="10" fill="#2a2a2d" stroke="#0c0c0d" stroke-width="1"/>
     <circle r="4.2" fill="url(#metal)"/>
-    <g transform="rotate(20 0 228)">
-      <rect x="-7.5" y="202" width="15" height="31" rx="2" fill="#1c1c1e" stroke="#000" stroke-width=".7"/>
-      <rect x="-5.5" y="214" width="11" height="13" rx="1" fill="#3b3a3d"/>
-      <path d="M7.5 206 h9 a2 2 0 0 1 0 4 h-9z" fill="url(#metal)"/>
-      <circle cx="0" cy="228" r="1.2" fill="#ff6a2b"/>
+    <g transform="rotate(20 0 240)">
+      <rect x="-7.5" y="214" width="15" height="31" rx="2" fill="#1c1c1e" stroke="#000" stroke-width=".7"/>
+      <rect x="-5.5" y="226" width="11" height="13" rx="1" fill="#3b3a3d"/>
+      <path d="M7.5 218 h9 a2 2 0 0 1 0 4 h-9z" fill="url(#metal)"/>
+      <circle cx="0" cy="240" r="1.2" fill="#ff6a2b"/>
+    </g>
+  </g>
+  </g>
+
+  <!-- düğmeler: boyutları eskisiyle aynı ölçekte; yazılar aynı taban çizgisinde -->
+  <g id="cStart">
+    <circle cx="30" cy="246" r="6" fill="#0d0d0e"/><circle id="strobeLamp" cx="30" cy="246" r="3.6" fill="#3a2a22"/>
+    <g class="hit" id="pStart">
+      <rect x="14" y="270" width="52" height="22" rx="4" fill="#0d0d0e"/>
+      <rect id="pStartCap" x="16" y="271.5" width="48" height="19" rx="3" fill="url(#knob)" stroke="#000" stroke-width=".6"/>
+      <text x="40" y="283.6" text-anchor="middle" class="btxt">START · STOP</text>
+    </g>
+  </g>
+  <g id="cSpeed">
+    <g class="hit" id="p33">
+      <rect x="278" y="270" width="24" height="22" rx="4" fill="#0d0d0e"/>
+      <rect x="280" y="271.5" width="20" height="19" rx="3" fill="url(#knob)" stroke="#000" stroke-width=".6"/>
+      <text x="290" y="283.6" text-anchor="middle" class="btxt">33</text>
+      <circle id="led33" cx="290" cy="264" r="1.8" fill="#ff6a2b"/>
+    </g>
+    <g class="hit" id="p45">
+      <rect x="306" y="270" width="24" height="22" rx="4" fill="#0d0d0e"/>
+      <rect x="308" y="271.5" width="20" height="19" rx="3" fill="url(#knob)" stroke="#000" stroke-width=".6"/>
+      <text x="318" y="283.6" text-anchor="middle" class="btxt">45</text>
+      <circle id="led45" cx="318" cy="264" r="1.8" fill="#3a2a22"/>
+    </g>
+    <!-- pitch: yatay, kısa; yazı diğer düğmelerle aynı taban çizgisinde -->
+    <g id="pitch">
+      <rect x="340" y="278" width="64" height="6" rx="3" fill="#0b0b0c"/>
+      <g class="tick"><rect x="371.5" y="267" width="1" height="5"/><rect x="371.5" y="290" width="1" height="5"/></g>
+      <rect id="pitchKnob" x="366" y="271" width="12" height="20" rx="2" fill="url(#metal)" stroke="#3a3936" stroke-width=".6"/>
+      <text x="410" y="283.6" class="lbl">PITCH</text>
     </g>
   </g>
 </svg>
+</div>
+<div class="wrap">
+
+
 
 <div class="lcd">
     <div class="track"><b>ÇALAN</b><span class="tt"><span id="dTitle">BAĞLI DEĞİL</span> <span class="ta" id="dArtist"></span></span></div>
@@ -484,6 +493,29 @@ function drawVU(t, dt){
   });
 }
 
+/* ---------- yerleşim ----------
+   Plak ekranda ortalanır, üstten %20'si ekran dışında kalır.
+   Düğmeler önceki sürümdeki ölçekte kalır: min(647, ekran-28) / 416 px. */
+function layout(){
+  const vw = document.documentElement.clientWidth;
+  const D = Math.min(Math.round(vw*.84), 640);          // tabla çapı (px)
+  const k = D/282;                                      // tabla/kol ölçeği
+  const s = Math.min(647, vw - 28)/416;                 // düğme ölçeği (değişmedi)
+  const cx = vw/2, cy = 128*k*.6;                       // plağın (r=128) %20'si üstte kalır
+  const r = 141*k;                                      // tabla yarıçapı (px)
+  const rowTop = cy + r - 14*s;                         // düğme sırası, tablanın alt köşelerinde
+  const Y = rowTop - 262*s;                             // tüm düğmeler aynı dikey kayma: yazılar aynı hizada
+  $('tt').setAttribute('transform', `translate(${cx} ${cy}) scale(${k}) translate(-160 -152)`);
+  $('cStart').setAttribute('transform', `translate(${cx - r - 14*s} ${Y}) scale(${s})`);
+  const right = Math.min(cx + r + 60*s, vw - 12);          // 33·45·PITCH grubunun sağ kenarı
+  $('cSpeed').setAttribute('transform', `translate(${right - 432*s} ${Y}) scale(${s})`);
+  const H = Math.ceil(rowTop + 56*s);               // alttaki boşluk düğme gölgesi için
+  const deckEl = $('deck');
+  deckEl.setAttribute('viewBox', `0 0 ${vw} ${H}`);
+  deckEl.setAttribute('width', vw); deckEl.setAttribute('height', H);
+}
+addEventListener('resize', layout);
+
 /* ---------- plak & tabla ---------- */
 const CX = 160, CY = 152, R_OUT = 125, R_IN = 50;
 (function buildGrooves(){
@@ -512,9 +544,9 @@ function setRpm(r){
 }
 
 /* ton kolu: pivot (365,58), boy 228; iğnenin plak merkezine uzaklığından açıyı bul */
-const PX = 365, PY = 58, ARM_L = 228, REST = 4;
+const PX = 332, PY = 32, ARM_L = 240, REST = 5;
 function needleR(phi){ const a = phi*Math.PI/180; return Math.hypot(PX - ARM_L*Math.sin(a) - CX, PY + ARM_L*Math.cos(a) - CY); }
-function phiFor(r){ let lo = 0, hi = 60; for(let k=0;k<30;k++){ const m=(lo+hi)/2; needleR(m) > r ? lo = m : hi = m; } return (lo+hi)/2; }
+function phiFor(r){ let lo = 0, hi = 52; for(let k=0;k<30;k++){ const m=(lo+hi)/2; needleR(m) > r ? lo = m : hi = m; } return (lo+hi)/2; }
 const arm = {phi:REST, lift:1, target:REST, down:false};
 let lastId = null;
 function drawDeck(dt){
@@ -531,7 +563,7 @@ function drawDeck(dt){
   const sh = 3 + 7*arm.lift;
   $('arm').setAttribute('transform', `translate(${PX} ${PY}) rotate(${arm.phi.toFixed(3)})`);
   $('armShadowRot').setAttribute('transform', `translate(${PX+sh} ${PY+sh*1.2}) rotate(${arm.phi.toFixed(3)})`);
-  $('cueLever').setAttribute('y', (83 - 5*arm.lift).toFixed(2));
+  $('cueLever').setAttribute('y', (56 - 5*arm.lift).toFixed(2));
 
   // tabla: çalarken hedef hız, değilse durur (motor ~0.6 sn'de kalkar, ~1.8 sn'de söner)
   const wT = S.playing && hasTrack ? deck.w0() : 0;
@@ -563,6 +595,7 @@ function frame(t){
   drawDeck(dt); drawVU(t, dt);
   requestAnimationFrame(frame);
 }
+layout();
 requestAnimationFrame(frame);
 
 /* ---------- olaylar ---------- */
@@ -589,6 +622,8 @@ function applyTheme(dark){
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   $('bTheme').innerHTML = dark ? ICON_SUN : ICON_MOON;
   $('themeColor').setAttribute('content', dark ? '#151b11' : '#b3bd9c');
+  $('tt').setAttribute('filter', dark ? 'url(#dsDark)' : 'url(#ds)');
+  for(const g of ['cStart','cSpeed']) $(g).setAttribute('filter', dark ? 'url(#dsBtnDark)' : 'url(#dsBtn)');
   try{ localStorage.setItem('kaset_theme', dark ? 'dark' : 'light'); }catch(e){}
 }
 applyTheme(document.documentElement.dataset.theme === 'dark');

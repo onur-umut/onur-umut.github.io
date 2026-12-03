@@ -509,7 +509,8 @@ function layout(){
   const D = Math.min(Math.round(vw*.84), 640);          // tabla çapı (px)
   const k = D/282;                                      // tabla/kol ölçeği
   const s = Math.min(647, vw - 28)/416;                 // düğme ölçeği (değişmedi)
-  const cx = vw/2, cy = 128*k*.6;                       // plağın (r=128) %20'si üstte kalır
+  const full = vw < 600;                               // telefonda tablanın tamamı görünür
+  const cx = vw/2, cy = full ? 141*k + 12 : 128*k*.6;   // geniş ekranda plağın (r=128) %20'si üstte kalır
   const r = 141*k;                                      // tabla yarıçapı (px)
   const rowTop = cy + r - 14*s;                         // düğme sırası, tablanın alt köşelerinde
   const Y = rowTop - 262*s;                             // tüm düğmeler aynı dikey kayma: yazılar aynı hizada

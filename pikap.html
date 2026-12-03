@@ -28,6 +28,10 @@ svg.deck .hit{cursor:pointer}
 svg.deck .btxt{font:500 5.6px Inter,sans-serif;letter-spacing:.7px;fill:#d6d0c4}
 svg.deck .lbl{font:500 5.6px Inter,sans-serif;letter-spacing:1.2px;fill:var(--soft)}
 svg.deck .tick{fill:var(--soft)}
+svg.deck .platShadow{fill:url(#platShadow)}
+html[data-theme=dark] svg.deck .platShadow{fill:url(#platShadowDk)}
+svg.deck .rim{stroke:transparent;stroke-width:.8}
+html[data-theme=dark] svg.deck .rim{stroke:rgba(255,255,255,.14)}
 
 /* ---- LCD ekran ---- */
 .lcd{position:relative;padding:4px 2px 0;color:var(--ink)}
@@ -111,6 +115,8 @@ html[data-theme=dark] .key{box-shadow:var(--glow)}
     <radialGradient id="knob" cx=".4" cy=".35" r=".7">
       <stop offset="0" stop-color="#55545a"/><stop offset="1" stop-color="#1a191c"/>
     </radialGradient>
+    <radialGradient id="platShadow" r=".5"><stop offset="0.8217" stop-color="#000" stop-opacity="0.377"/><stop offset="0.8344" stop-color="#000" stop-opacity="0.371"/><stop offset="0.8471" stop-color="#000" stop-opacity="0.359"/><stop offset="0.8599" stop-color="#000" stop-opacity="0.336"/><stop offset="0.8726" stop-color="#000" stop-opacity="0.299"/><stop offset="0.8854" stop-color="#000" stop-opacity="0.249"/><stop offset="0.8981" stop-color="#000" stop-opacity="0.190"/><stop offset="0.9108" stop-color="#000" stop-opacity="0.131"/><stop offset="0.9236" stop-color="#000" stop-opacity="0.081"/><stop offset="0.9363" stop-color="#000" stop-opacity="0.044"/><stop offset="0.9490" stop-color="#000" stop-opacity="0.021"/><stop offset="0.9618" stop-color="#000" stop-opacity="0.009"/><stop offset="0.9745" stop-color="#000" stop-opacity="0.003"/><stop offset="0.9873" stop-color="#000" stop-opacity="0.001"/><stop offset="1.0000" stop-color="#000" stop-opacity="0.000"/></radialGradient>
+    <radialGradient id="platShadowDk" r=".5"><stop offset="0.8217" stop-color="#000" stop-opacity="0.645"/><stop offset="0.8344" stop-color="#000" stop-opacity="0.635"/><stop offset="0.8471" stop-color="#000" stop-opacity="0.614"/><stop offset="0.8599" stop-color="#000" stop-opacity="0.575"/><stop offset="0.8726" stop-color="#000" stop-opacity="0.512"/><stop offset="0.8854" stop-color="#000" stop-opacity="0.426"/><stop offset="0.8981" stop-color="#000" stop-opacity="0.325"/><stop offset="0.9108" stop-color="#000" stop-opacity="0.224"/><stop offset="0.9236" stop-color="#000" stop-opacity="0.138"/><stop offset="0.9363" stop-color="#000" stop-opacity="0.075"/><stop offset="0.9490" stop-color="#000" stop-opacity="0.036"/><stop offset="0.9618" stop-color="#000" stop-opacity="0.015"/><stop offset="0.9745" stop-color="#000" stop-opacity="0.005"/><stop offset="0.9873" stop-color="#000" stop-opacity="0.002"/><stop offset="1.0000" stop-color="#000" stop-opacity="0.000"/></radialGradient>
     <clipPath id="recClip"><circle cx="160" cy="152" r="128"/></clipPath>
     <clipPath id="labelClip"><circle cx="0" cy="0" r="42"/></clipPath>
     <filter id="ds" color-interpolation-filters="sRGB" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000" flood-opacity=".38"/></filter>
@@ -124,9 +130,11 @@ html[data-theme=dark] .key{box-shadow:var(--glow)}
   <!-- plak, tabla ve kol: JS ile ortalanır ve ölçeklenir (iç koordinatlar sabit) -->
   <g id="tt">
   <!-- tabla (strobo noktaları dönen grupta) -->
-  <circle cx="160" cy="152" r="141" fill="#0a0a0b"/>
+  <circle cx="160" cy="156" r="157" class="platShadow"/>
+  <circle cx="160" cy="152" r="141" fill="#0a0a0b" class="rim"/>
   <g id="platter" transform="translate(160 152)">
     <circle r="138" fill="url(#platterRim)"/>
+    <circle id="strobeBlur" r="135.5" fill="none" stroke="#2b2a28" stroke-width="2.6" stroke-opacity="0"/>
     <g id="strobe" fill="#2b2a28"></g>
     <circle r="131" fill="#141415"/>
   </g>
@@ -157,16 +165,25 @@ html[data-theme=dark] .key{box-shadow:var(--glow)}
 
 
   <!-- ton kolu tabanı + dayanak -->
-  <circle cx="332" cy="32" r="27" fill="#0d0d0e"/>
+  <circle cx="332" cy="32" r="27" fill="#0d0d0e" class="rim"/>
   <circle cx="332" cy="32" r="23" fill="url(#knob)" stroke="#000" stroke-width=".8"/>
-  <g transform="translate(317 200)"><rect x="-7" y="-6" width="14" height="14" rx="2" fill="#0d0d0e"/><path d="M-5 -3 h10 v3 a5 5 0 0 1 -10 0z" fill="#2a2a2d"/></g>
+  <g transform="translate(317 200)"><rect x="-7" y="-6" width="14" height="14" rx="2" fill="#0d0d0e" class="rim"/><path d="M-5 -3 h10 v3 a5 5 0 0 1 -10 0z" fill="#2a2a2d"/></g>
   <g id="cue"><rect x="350" y="61" width="16" height="7" rx="2" fill="#0d0d0e"/><rect id="cueLever" x="351" y="56" width="5" height="12" rx="1.5" fill="url(#metal)"/></g>
 
   <!-- ton kolu: gölge + kol (pivot etrafında döner) -->
-  <g id="armShadow" opacity=".45" filter="url(#soft)">
-    <g id="armShadowRot">
-      <line x1="0" y1="-18" x2="0" y2="216" stroke="#000" stroke-width="5" stroke-linecap="round"/>
-      <rect x="-8" y="214" width="16" height="30" rx="2" fill="#000" transform="rotate(20 0 240)"/>
+  <g id="armShadow">
+    <g id="armShadowRot" stroke="#000" stroke-linecap="round" fill="none">
+      <line x1="0" y1="-18" x2="0" y2="216" stroke-width="11" stroke-opacity=".07"/>
+      <line x1="0" y1="-18" x2="0" y2="216" stroke-width="7.5" stroke-opacity=".1"/>
+      <line x1="0" y1="-18" x2="0" y2="216" stroke-width="4.5" stroke-opacity=".16"/>
+      <g transform="rotate(20 0 240)" stroke-linejoin="round">
+        <g stroke="none" fill="#000">
+          <rect x="-13" y="209" width="26" height="40" rx="8" fill-opacity=".05"/>
+          <rect x="-10.5" y="211.5" width="21" height="35" rx="5.5" fill-opacity=".07"/>
+          <rect x="-8" y="214" width="16" height="30" rx="3" fill-opacity=".1"/>
+          <rect x="-5.5" y="216.5" width="11" height="25" rx="2" fill-opacity=".1"/>
+        </g>
+      </g>
     </g>
   </g>
   <g id="arm" transform="translate(332 32)">
@@ -530,13 +547,13 @@ const CX = 160, CY = 152, R_OUT = 125, R_IN = 50;
     const c = document.createElementNS(SVGNS,'circle'); c.setAttribute('r', r); c.setAttribute('stroke', `rgba(255,255,255,${a})`); c.setAttribute('stroke-width', w); g.appendChild(c);
   }
   const s = $('strobe');
-  for(let i=0;i<90;i++){ // kenar strobo noktaları
-    const rc = document.createElementNS(SVGNS,'rect'); rc.setAttribute('x','-1.3'); rc.setAttribute('y','-137'); rc.setAttribute('width','2.6'); rc.setAttribute('height','3');
-    rc.setAttribute('transform', `rotate(${i*4})`); s.appendChild(rc);
+  for(let i=0;i<180;i++){ // kenar strobo noktaları: ince ve sık; dönerken hareket bulanıklığına karışır
+    const rc = document.createElementNS(SVGNS,'rect'); rc.setAttribute('x','-.6'); rc.setAttribute('y','-137'); rc.setAttribute('width','1.2'); rc.setAttribute('height','3');
+    rc.setAttribute('transform', `rotate(${i*2})`); s.appendChild(rc);
   }
 })();
 /* devir: 33⅓ veya 45; tabla eylemsizlikle hızlanır / yavaşlar */
-const deck = {rpm:33.333, w:0, ang:0, revs:0, w0(){ return this.rpm*6/1000; }}; // derece/ms
+const deck = {rpm:33.333, w:0, ang:0, revs:0, sp:-1, w0(){ return this.rpm*6/1000; }}; // derece/ms
 function setRpm(r){
   deck.rpm = r; sfx('key');
   $('led33').setAttribute('fill', r<40 ? '#ff6a2b' : '#3a2a22');
@@ -573,6 +590,11 @@ function drawDeck(dt){
   const rot = `translate(${CX} ${CY}) rotate(${deck.ang.toFixed(2)})`;
   $('record').setAttribute('transform', rot); $('platter').setAttribute('transform', rot);
   $('strobeLamp').setAttribute('fill', deck.w > 0 ? '#ff6a2b' : '#3a2a22');
+  const sp = Math.min(1, deck.w/deck.w0());                 // 0 = durgun, 1 = tam devir
+  if(Math.abs(sp - deck.sp) > .004){ deck.sp = sp;
+    const m = (a,b) => Math.round(a + (b-a)*.8*sp);           // nokta rengi kenar rengine karışır
+    $('strobe').setAttribute('fill', `rgb(${m(43,157)},${m(42,154)},${m(40,148)})`);
+    $('strobeBlur').setAttribute('stroke-opacity', (.5*sp).toFixed(3)); }
   $('pStartCap').setAttribute('y', S.playing ? '272.5' : '271.5');
   $('rpm').textContent = (deck.w/.006).toFixed(1).padStart(4,'0');
   $('revs').textContent = String(Math.floor(deck.revs) % 10000).padStart(4,'0');
@@ -622,7 +644,6 @@ function applyTheme(dark){
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   $('bTheme').innerHTML = dark ? ICON_SUN : ICON_MOON;
   $('themeColor').setAttribute('content', dark ? '#151b11' : '#b3bd9c');
-  $('tt').setAttribute('filter', dark ? 'url(#dsDark)' : 'url(#ds)');
   for(const g of ['cStart','cSpeed']) $(g).setAttribute('filter', dark ? 'url(#dsBtnDark)' : 'url(#dsBtn)');
   try{ localStorage.setItem('kaset_theme', dark ? 'dark' : 'light'); }catch(e){}
 }

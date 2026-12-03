@@ -86,7 +86,9 @@ html[data-theme=dark] .key{box-shadow:var(--glow)}
 .bbtn.ghostb{background:transparent;color:var(--bar-fg)}
 .bar small{flex-basis:100%;text-align:center;font:9.5px 'Share Tech Mono',monospace;opacity:.6;word-break:break-all}
 .hidden{display:none!important}
-@media (max-width:420px){.big{font-size:26px}.med{font-size:13px}.track{font-size:13px}.side .key.mic{padding:0 6px}}
+@media (max-width:420px){.big{font-size:26px}.med{font-size:13px}.track{font-size:13px}}
+/* dar ekran: CIZ / MİK yalnızca ikon, orta tuşlara taşmasın */
+@media (max-width:520px){.side{gap:6px}.key.mic{width:34px;padding:0;justify-content:center}.key.mic b{display:none}}
 </style>
 </head>
 <body>

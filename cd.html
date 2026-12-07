@@ -129,6 +129,8 @@ dialog::backdrop{background:#000b}
 .row b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row span{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .note{font-size:13px;color:var(--mute);margin:0}
+.db label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc);flex:none}
 code{background:var(--bg);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere;font-size:13px}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));translate:-50% 0;background:#1f1f26;border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;z-index:999;width:max-content;max-width:92vw;font-size:14px;box-shadow:0 10px 30px #000a}
 </style>
@@ -153,6 +155,11 @@ code{background:var(--bg);padding:2px 6px;border-radius:6px;overflow-wrap:anywhe
       <button class="btn" id="bOff">Bağlantıyı kes</button>
     </div>
     <p class="note">Telefonda çalmak için Spotify Premium gerekir. Telefonunda Spotify açık değilse uygulama önce cihaz arar, bulamazsa albümü Spotify'da açar.</p>
+    <hr style="border:0;border-top:1px solid var(--line);width:100%">
+    <p class="note" style="color:var(--ink);font-weight:600;font-size:15px">Spotify'da kaydettiğin albümler</p>
+    <label class="chk"><input type="checkbox" id="lAuto"> Uygulama her açıldığında yeni kaydettiklerimi rafa ekle</label>
+    <div class="acts" style="justify-content:flex-start"><button class="btn go" id="lNow">Şimdi çek</button></div>
+    <p class="note" id="lInfo"></p>
     <hr style="border:0;border-top:1px solid var(--line);width:100%">
     <p class="note">Arşiv bu tarayıcıda saklanır. Telefon ile bilgisayar arasında taşımak için yedek al ve geri yükle.</p>
     <div class="acts" style="justify-content:flex-start">
@@ -193,7 +200,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const REDIRECT=location.origin+location.pathname;
-const SCOPES='user-read-playback-state user-modify-playback-state user-read-currently-playing';
+const SCOPES='user-read-playback-state user-modify-playback-state user-read-currently-playing user-library-read';
+let skip=LS.get('cda.skip',[]), lib=LS.get('cda.lib',{auto:true,last:0,at:0});
 let cds=LS.get('cda.cds',[]), cfg=LS.get('cda.cfg',{clientId:'',sort:'added'}), tok=LS.get('cda.tok',null);
 let list=[], cur=0, nowUri=null, playing=false, toastT;
 const flow=$('#flow');
@@ -217,7 +225,7 @@ async function tokenReq(body){
   const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)});
   if(!r.ok) throw new Error('token');
   const j=await r.json();
-  tok={access:j.access_token,refresh:j.refresh_token||tok?.refresh,exp:Date.now()+j.expires_in*1000};LS.set('cda.tok',tok);
+  tok={access:j.access_token,refresh:j.refresh_token||tok?.refresh,exp:Date.now()+j.expires_in*1000,scope:j.scope||tok?.scope||''};LS.set('cda.tok',tok);
 }
 async function handleRedirect(){
   const p=new URLSearchParams(location.search);
@@ -237,13 +245,14 @@ async function access(){
 }
 async function api(path,opt={}){
   const t=await access();if(!t) throw {status:401};
-  const r=await fetch('https://api.spotify.com/v1'+path,{...opt,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'}});
+  const r=await fetch(path.startsWith('https://')?path:'https://api.spotify.com/v1'+path,{...opt,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'}});
   if(r.status===204||r.status===202) return null;
   const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
   if(!r.ok) throw {status:r.status,reason:j?.error?.reason,msg:j?.error?.message};
   return j;
 }
 const connected=()=>!!tok;
+const canLib=()=>connected()&&(tok.scope||'').includes('user-library-read');
 function status(){
   $('#dot').classList.toggle('on',connected());
   $('#subt').textContent=connected()?'Spotify bağlı':'Spotify bağlı değil';
@@ -258,6 +267,7 @@ const fromApi=(a,kind='album')=>({id:a.id,kind,uri:a.uri,name:a.name,
   tracks:a.total_tracks??a.tracks?.total??'',url:a.external_urls?.spotify||`https://open.spotify.com/${kind}/${a.id}`,added:Date.now()});
 function addCd(c){
   if(cds.some(x=>x.id===c.id)){toast('Bu CD zaten rafta');return false}
+  skip=skip.filter(x=>x!==c.id);LS.set('cda.skip',skip);
   cds.push(c);save();render(c.id);toast(`“${c.name}” rafa eklendi`);return true;
 }
 function view(){
@@ -359,7 +369,9 @@ $('#bDel').onclick=e=>{
 $('#askNo').onclick=closeAsk;
 $('#askYes').onclick=()=>{
   const c=cds.find(x=>x.id===askId);closeAsk();if(!c) return;
-  cds=cds.filter(x=>x.id!==c.id);save();render();toast(`“${c.name}” raftan kaldırıldı`);
+  cds=cds.filter(x=>x.id!==c.id);save();
+  if(!skip.includes(c.id)){skip.push(c.id);LS.set('cda.skip',skip)}
+  render();toast(`“${c.name}” raftan kaldırıldı`);
 };
 $('#ask').addEventListener('click',e=>e.stopPropagation());
 document.addEventListener('click',()=>{if(!$('#ask').hidden) closeAsk()});
@@ -461,11 +473,51 @@ $('#lkAdd').onclick=async()=>{
   }catch(e){toast('Bilgiler alınamadı. Spotify\'a bağlanıp tekrar dene.')}
 };
 
+/* ---------- Spotify kitaplığı: kaydedilen albümler ---------- */
+let syncing=false;
+function libInfo(){
+  $('#lAuto').checked=lib.auto;
+  $('#lInfo').textContent=!connected()?'Önce Spotify\'a bağlan.':!canLib()?'Bu özellik yeni bir izin istiyor: "Spotify\'a bağlan"a bir kez daha bas.':
+    lib.at?`Son eşitleme: ${new Date(lib.at).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'})}`:'Henüz çekilmedi.';
+}
+async function syncLib(full){
+  if(syncing) return;
+  if(!canLib()){if(full){toast(connected()?'Yeni izin gerekli: Ayarlar\'dan yeniden bağlan':'Önce Spotify\'a bağlan');libInfo()}return}
+  syncing=true;$('#lNow').disabled=true;
+  let url='/me/albums?limit=50',added=0,seen=0,newest=lib.last,stop=false;
+  try{
+    while(url&&!stop){
+      let j;
+      try{j=await api(url)}
+      catch(e){if(e.status===429){await new Promise(r=>setTimeout(r,3000));continue}throw e}
+      for(const it of j?.items||[]){
+        const t=Date.parse(it.added_at)||Date.now();
+        if(!full&&t<=lib.last){stop=true;break}
+        newest=Math.max(newest,t);seen++;
+        const a=it.album;
+        if(!a||cds.some(x=>x.id===a.id)||skip.includes(a.id)) continue;
+        cds.push({...fromApi(a),added:t});added++;
+      }
+      if(full) toast(`Kitaplık okunuyor… ${seen} albüm`);
+      url=j?.next||null;
+    }
+    lib.last=newest;lib.at=Date.now();LS.set('cda.lib',lib);
+    if(added){save();render()}
+    if(full||added) toast(added?`${added} albüm rafa eklendi`:'Yeni albüm yok, raf güncel');
+  }catch(e){
+    if(e.status===403||e.status===401){tok.scope=(tok.scope||'').replace('user-library-read','');LS.set('cda.tok',tok);toast('Kitaplık izni yok: Ayarlar\'dan yeniden bağlan')}
+    else toast('Kitaplık çekilemedi, sonra tekrar dene');
+  }
+  syncing=false;$('#lNow').disabled=false;libInfo();
+}
+$('#lAuto').onchange=e=>{lib.auto=e.target.checked;LS.set('cda.lib',lib)};
+$('#lNow').onclick=()=>syncLib(true);
+
 /* ---------- settings ---------- */
 $('#ruri').textContent=REDIRECT;
 $('#cid').value=cfg.clientId;
 $('#cid').onchange=e=>{cfg.clientId=e.target.value.trim();LS.set('cda.cfg',cfg)};
-$('#bSet').onclick=()=>dSet.showModal();
+$('#bSet').onclick=()=>{libInfo();dSet.showModal()};
 $('#bCon').onclick=()=>{cfg.clientId=$('#cid').value.trim();LS.set('cda.cfg',cfg);login()};
 $('#bOff').onclick=()=>{tok=null;LS.del('cda.tok');status();setPlaying(false);toast('Bağlantı kesildi')};
 $('#bExp').onclick=()=>{
@@ -483,7 +535,10 @@ $('#fImp').onchange=async e=>{
 };
 
 /* ---------- start ---------- */
-(async()=>{await handleRedirect();status();render();poll()})();
+(async()=>{
+  await handleRedirect();status();render();poll();
+  if(canLib()&&lib.auto) syncLib(!lib.at); // ilk seferde tamamını, sonra sadece yenileri çek
+})();
 }
 </script>
 </body>

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0e11">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CD Arşivi">
+<title>CD Arşivi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gece, sakin, raf başında plak/CD karıştırmak
+   IDEA: CD rafı + çalar; kutular coverflow'da kayar, seçilen disk çalara geçip döner
+   PICTURE: üstte dönen iridesan disk (ortasında kapak), altta 3B kutu carousel'i
+   COLOUR/TYPE: siyah zemin, gümüş-gökkuşağı disk, tek vurgu Spotify yeşili; Sora
+   LAYOUT: telefonda tek sütun: çalar, raf, bilgi; masaüstünde ortada 920px */
+:root{--bg:#0e0e11;--bg2:#17171c;--ink:#f2f2f4;--mute:#9a9aa6;--line:#2a2a33;--acc:#1ed760;--w:min(60vw,270px);--d:min(56vw,250px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100dvh}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.btn{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg2);cursor:pointer;display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none;color:var(--ink);font-size:15px}
+.btn:focus-visible,.case:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.btn.go{background:var(--acc);color:#04160a;border-color:var(--acc);font-weight:600}
+.ic{width:44px;padding:0}
+svg.i{width:20px;height:20px;fill:currentColor}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;max-width:920px;margin:auto}
+header h1{font-size:20px;font-weight:800;margin:0;flex:1;letter-spacing:-.01em}
+header h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.dot{width:8px;height:8px;border-radius:50%;background:#555;display:inline-block;margin-right:6px}
+.dot.on{background:var(--acc)}
+</style>
+<header>
+  <h1>CD Arşivi<small id="sub"><span class="dot" id="dot"></span><span id="subt">Spotify bağlı değil</span></small></h1>
+  <button class="btn ic" id="bAdd" aria-label="CD ekle"><svg class="i" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
+  <button class="btn ic" id="bSet" aria-label="Ayarlar"><svg class="i" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.4 4.6.1-1.1-.1-1.1 2.1-1.6-2-3.5-2.5 1a8 8 0 0 0-1.9-1.1L15.7 3h-4l-.4 2.7a8 8 0 0 0-1.9 1.1l-2.5-1-2 3.5L7 10.9 6.9 12l.1 1.1-2.1 1.6 2 3.5 2.5-1a8 8 0 0 0 1.9 1.1l.4 2.7h4l.4-2.7a8 8 0 0 0 1.9-1.1l2.5 1 2-3.5z"/></svg></button>
+</header>
+
+<style>
+.deck{display:grid;justify-items:center;gap:14px;padding:8px 16px 18px;max-width:920px;margin:auto}
+.tray{position:relative;width:var(--d);aspect-ratio:1}
+.disc{position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle,#0e0e11 0 5.5%,#c9ccd4 5.6% 7%,transparent 7.1% 33%,#d7d9de 33.1% 34%,transparent 34.1%),
+  conic-gradient(from 20deg,#d9dbe0,#b8f0ff,#e9d7ff,#ffe6b8,#d9dbe0,#c6ffe0,#ffd0e8,#d9dbe0);
+  box-shadow:0 18px 40px #0009,inset 0 0 0 2px #ffffff30}
+.disc::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,#ffffff00 0 2px,#ffffff10 2px 3px)}
+.label{position:absolute;inset:16%;border-radius:50%;overflow:hidden;background:#24242b;
+  -webkit-mask:radial-gradient(circle,#0000 0 13.5%,#000 14%);mask:radial-gradient(circle,#0000 0 13.5%,#000 14%)}
+.label img{width:100%;height:100%;object-fit:cover;display:block}
+.spin{width:100%;height:100%;position:relative;animation:sp 2.4s linear infinite;animation-play-state:paused}
+.tray.on .spin{animation-play-state:running}
+.tray.in .spin{animation:drop .6s cubic-bezier(.2,.8,.3,1.2),sp 2.4s linear .6s infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+@keyframes drop{from{transform:translateY(60%) scale(.6);opacity:0}}
+.lcd{width:min(100%,420px);background:#0a140d;border:1px solid #1d3324;border-radius:12px;padding:8px 14px;color:#8dfcae;font-size:14px;text-align:center;line-height:1.35;min-height:52px}
+.lcd b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcd span{color:#5fb57c;font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl{display:flex;gap:12px;align-items:center}
+.ctl .go{width:60px;height:60px;border-radius:50%;padding:0}
+.ctl .go svg{width:26px;height:26px}
+</style>
+<section class="deck" aria-label="Çalar">
+  <div class="tray" id="tray"><div class="spin"><div class="disc"></div><div class="label"><img id="lab" alt="" hidden></div></div></div>
+  <div class="lcd" id="lcd" aria-live="polite"><b>Disk yok</b><span>Raftan bir CD seç ve dokun</span></div>
+  <div class="ctl">
+    <button class="btn ic" id="cPrev" aria-label="Önceki parça"><svg class="i" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+    <button class="btn go" id="cPlay" aria-label="Çal / Duraklat"><svg class="i" id="cIco" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+    <button class="btn ic" id="cNext" aria-label="Sonraki parça"><svg class="i" viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
+  </div>
+</section>
+
+<style>
+.shelf{position:relative;max-width:920px;margin:auto}
+.tools{display:flex;gap:8px;padding:0 16px 6px}
+.tools input{flex:1;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--bg2);padding:0 16px;font-size:16px}
+.tools select{min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--bg2);padding:0 12px;font-size:16px}
+.flow{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:26px calc(50% - var(--w)/2) 70px;scrollbar-width:none;overscroll-behavior-x:contain}
+.flow::-webkit-scrollbar{display:none}
+.item{flex:0 0 var(--w);scroll-snap-align:center;perspective:900px}
+.case{display:block;width:100%;aspect-ratio:1;padding:0;border:0;border-radius:3px;position:relative;cursor:pointer;background:#222;
+  transform-style:preserve-3d;transition:transform .08s linear;will-change:transform;
+  box-shadow:0 16px 34px #000a;-webkit-box-reflect:below 6px linear-gradient(#0000 72%,#ffffff26)}
+.case img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:3px;pointer-events:none}
+.case .hinge{position:absolute;left:0;top:0;bottom:0;width:7%;background:linear-gradient(90deg,#ffffff38,#0000002e 60%,#ffffff1c);border-right:1px solid #ffffff2a}
+.case .gloss{position:absolute;inset:0;border-radius:3px;background:linear-gradient(125deg,#ffffff30 0 18%,#fff0 40%);box-shadow:inset 0 0 0 1px #ffffff40}
+.case .ph{position:absolute;inset:0;display:grid;place-items:center;padding:14%;text-align:center;font-weight:600;font-size:15px;color:var(--mute)}
+.item.now .case{box-shadow:0 0 0 2px var(--acc),0 16px 34px #000a}
+.nav{position:absolute;top:50%;translate:0 -50%;z-index:200}
+.nav.l{left:8px}.nav.r{right:8px}
+@media(max-width:600px){.nav{display:none}}
+.empty{padding:40px 24px 60px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+</style>
+<section class="shelf" aria-label="CD rafı">
+  <div class="tools">
+    <input id="q" type="search" placeholder="Arşivde ara" aria-label="Arşivde ara">
+    <select id="sort" aria-label="Sırala">
+      <option value="added">Yeni eklenen</option><option value="artist">Sanatçı</option>
+      <option value="name">Albüm</option><option value="year">Yıl</option>
+    </select>
+  </div>
+  <button class="btn ic nav l" id="pv" aria-label="Önceki CD">‹</button>
+  <div class="flow" id="flow" tabindex="0" aria-label="CD'ler, sağa sola kaydır"></div>
+  <button class="btn ic nav r" id="nx" aria-label="Sonraki CD">›</button>
+  <div class="empty" id="empty" hidden><b>Raf boş</b>Sağ üstteki + ile Spotify'dan albüm ara ya da link yapıştır.</div>
+</section>
+
+<style>
+.info{max-width:920px;margin:auto;padding:0 16px 32px;text-align:center}
+.info h2{font-size:clamp(22px,5vw,32px);line-height:1.1;margin:0 0 4px;text-wrap:balance}
+.info p{margin:0 0 14px;color:var(--mute)}
+.acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.del.sure{background:#5a1a1a;border-color:#a33}
+</style>
+<section class="info" id="info" hidden>
+  <h2 id="iName"></h2><p id="iMeta"></p>
+  <div class="acts">
+    <button class="btn go" id="aPlay"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Çal</button>
+    <a class="btn" id="aOpen" target="_blank" rel="noopener">Spotify'da aç</a>
+    <button class="btn del" id="aDel">Raftan kaldır</button>
+  </div>
+</section>
+
+<style>
+dialog{border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:18px;padding:0;width:min(560px,94vw);max-height:86dvh}
+dialog::backdrop{background:#000b}
+.dh{display:flex;align-items:center;padding:12px 12px 12px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg2);z-index:1}
+.dh h3{margin:0;flex:1;font-size:18px}
+.db{padding:16px 18px 20px;display:grid;gap:12px}
+.db label{font-size:14px;color:var(--mute);display:grid;gap:6px}
+.db input[type=text],.db input[type=search]{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px;width:100%}
+.res{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:6px;border-radius:12px}
+.row:hover{background:#ffffff08}
+.row img{width:56px;height:56px;border-radius:3px;object-fit:cover;background:#222}
+.row b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row span{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.note{font-size:13px;color:var(--mute);margin:0}
+code{background:var(--bg);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere;font-size:13px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));translate:-50% 0;background:#1f1f26;border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;z-index:999;width:max-content;max-width:92vw;font-size:14px;box-shadow:0 10px 30px #000a}
+</style>
+<dialog id="dAdd">
+  <div class="dh"><h3>CD ekle</h3><button class="btn ic" data-close aria-label="Kapat">✕</button></div>
+  <div class="db">
+    <label>Spotify'da albüm ara<input type="search" id="sq" placeholder="Albüm ya da sanatçı adı" autocomplete="off"></label>
+    <p class="note" id="sNote">Arama için Ayarlar'dan Spotify'a bağlan.</p>
+    <div class="res" id="sRes"></div>
+    <label>…ya da albüm / çalma listesi linki yapıştır<input type="text" id="lk" placeholder="https://open.spotify.com/album/…"></label>
+    <button class="btn go" id="lkAdd">Linkten ekle</button>
+  </div>
+</dialog>
+
+<dialog id="dSet">
+  <div class="dh"><h3>Ayarlar</h3><button class="btn ic" data-close aria-label="Kapat">✕</button></div>
+  <div class="db">
+    <label>Spotify Client ID<input type="text" id="cid" placeholder="developer.spotify.com'daki uygulamanın ID'si" autocomplete="off" spellcheck="false"></label>
+    <p class="note">Spotify uygulamanın Redirect URI listesine şunu ekle: <code id="ruri"></code></p>
+    <div class="acts" style="justify-content:flex-start">
+      <button class="btn go" id="bCon">Spotify'a bağlan</button>
+      <button class="btn" id="bOff">Bağlantıyı kes</button>
+    </div>
+    <p class="note">Telefonda çalmak için Spotify Premium gerekir. Telefonunda Spotify açık değilse uygulama önce cihaz arar, bulamazsa albümü Spotify'da açar.</p>
+    <hr style="border:0;border-top:1px solid var(--line);width:100%">
+    <p class="note">Arşiv bu tarayıcıda saklanır. Telefon ile bilgisayar arasında taşımak için yedek al ve geri yükle.</p>
+    <div class="acts" style="justify-content:flex-start">
+      <button class="btn" id="bExp">Yedeği indir (.json)</button>
+      <label class="btn" style="color:var(--ink);font-size:15px">Yedeği yükle<input type="file" id="fImp" accept="application/json,.json" hidden></label>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const REDIRECT=location.origin+location.pathname;
+const SCOPES='user-read-playback-state user-modify-playback-state user-read-currently-playing';
+let cds=LS.get('cda.cds',[]), cfg=LS.get('cda.cfg',{clientId:'',sort:'added'}), tok=LS.get('cda.tok',null);
+let list=[], cur=0, nowUri=null, playing=false, toastT;
+const flow=$('#flow');
+
+/* ---------- toast ---------- */
+function toast(msg,link){
+  const t=$('#toast');t.textContent=msg;
+  if(link){const a=document.createElement('a');a.className='btn go';a.href=link;a.target='_blank';a.rel='noopener';a.textContent="Spotify'da aç";t.append(a)}
+  t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,link?7000:3200);
+}
+
+/* ---------- Spotify auth (PKCE) ---------- */
+const b64u=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function login(){
+  if(!cfg.clientId){toast('Önce Client ID gir');$('#cid').focus();return}
+  const v=b64u(crypto.getRandomValues(new Uint8Array(48)));LS.set('cda.v',v);
+  const ch=b64u(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))));
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({response_type:'code',client_id:cfg.clientId,scope:SCOPES,redirect_uri:REDIRECT,code_challenge_method:'S256',code_challenge:ch});
+}
+async function tokenReq(body){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)});
+  if(!r.ok) throw new Error('token');
+  const j=await r.json();
+  tok={access:j.access_token,refresh:j.refresh_token||tok?.refresh,exp:Date.now()+j.expires_in*1000};LS.set('cda.tok',tok);
+}
+async function handleRedirect(){
+  const p=new URLSearchParams(location.search);
+  if(!p.has('code')&&!p.has('error')) return;
+  history.replaceState(null,'',REDIRECT);
+  if(p.has('error')){toast('Spotify izni verilmedi');return}
+  try{await tokenReq({grant_type:'authorization_code',code:p.get('code'),redirect_uri:REDIRECT,client_id:cfg.clientId,code_verifier:LS.get('cda.v','')});toast('Spotify bağlandı')}
+  catch(e){toast('Bağlanamadı — Client ID ve Redirect URI\'yi kontrol et')}
+  LS.del('cda.v');
+}
+async function access(){
+  if(!tok) return null;
+  if(Date.now()<tok.exp-60000) return tok.access;
+  if(!tok.refresh) return null;
+  try{await tokenReq({grant_type:'refresh_token',refresh_token:tok.refresh,client_id:cfg.clientId});return tok.access}
+  catch(e){tok=null;LS.del('cda.tok');status();return null}
+}
+async function api(path,opt={}){
+  const t=await access();if(!t) throw {status:401};
+  const r=await fetch('https://api.spotify.com/v1'+path,{...opt,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'}});
+  if(r.status===204||r.status===202) return null;
+  const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
+  if(!r.ok) throw {status:r.status,reason:j?.error?.reason,msg:j?.error?.message};
+  return j;
+}
+const connected=()=>!!tok;
+function status(){
+  $('#dot').classList.toggle('on',connected());
+  $('#subt').textContent=connected()?'Spotify bağlı':'Spotify bağlı değil';
+  $('#sNote').hidden=connected();
+}
+
+/* ---------- archive ---------- */
+const save=()=>LS.set('cda.cds',cds);
+const fromApi=(a,kind='album')=>({id:a.id,kind,uri:a.uri,name:a.name,
+  artist:kind==='album'?(a.artists||[]).map(x=>x.name).join(', '):(a.owner?.display_name||'Çalma listesi'),
+  year:kind==='album'?(a.release_date||'').slice(0,4):'',img:(a.images||[])[0]?.url||'',
+  tracks:a.total_tracks??a.tracks?.total??'',url:a.external_urls?.spotify||`https://open.spotify.com/${kind}/${a.id}`,added:Date.now()});
+function addCd(c){
+  if(cds.some(x=>x.id===c.id)){toast('Bu CD zaten rafta');return false}
+  cds.push(c);save();render(c.id);toast(`“${c.name}” rafa eklendi`);return true;
+}
+function view(){
+  const q=$('#q').value.trim().toLocaleLowerCase('tr');
+  let l=cds.filter(c=>!q||(c.name+' '+c.artist+' '+c.year).toLocaleLowerCase('tr').includes(q));
+  const s=cfg.sort, cmp=(a,b)=>String(a).localeCompare(String(b),'tr');
+  l.sort(s==='artist'?(a,b)=>cmp(a.artist,b.artist)||cmp(a.year,b.year):s==='name'?(a,b)=>cmp(a.name,b.name):s==='year'?(a,b)=>cmp(a.year||'9999',b.year||'9999'):(a,b)=>b.added-a.added);
+  return l;
+}
+function render(focusId){
+  list=view();
+  $('#empty').hidden=list.length>0;
+  $('#empty').innerHTML=cds.length?'<b>Sonuç yok</b>Aramayı değiştir.':'<b>Raf boş</b>Sağ üstteki + ile Spotify\'dan albüm ara ya da link yapıştır.';
+  flow.innerHTML=list.map(c=>`<div class="item${c.uri===nowUri?' now':''}" data-id="${esc(c.id)}"><button class="case" aria-label="${esc(c.name)}, ${esc(c.artist)}">${c.img?`<img src="${esc(c.img)}" alt="" loading="lazy" draggable="false">`:`<span class="ph">${esc(c.name)}</span>`}<span class="hinge"></span><span class="gloss"></span></button></div>`).join('');
+  let i=focusId?list.findIndex(c=>c.id===focusId):Math.min(cur,list.length-1);
+  cur=Math.max(0,i);
+  requestAnimationFrame(()=>{goTo(cur,'instant');update()});
+}
+function goTo(i,behavior='smooth'){
+  const el=flow.children[i];if(!el) return;
+  flow.scrollTo({left:el.offsetLeft+el.offsetWidth/2-flow.clientWidth/2,behavior});
+}
+let raf=0;
+function update(){
+  raf=0;const mid=flow.scrollLeft+flow.clientWidth/2;let best=0,bd=1e9;
+  [...flow.children].forEach((el,i)=>{
+    const o=(el.offsetLeft+el.offsetWidth/2-mid)/el.offsetWidth,a=Math.max(-1.7,Math.min(1.7,o));
+    if(Math.abs(o)<bd){bd=Math.abs(o);best=i}
+    if(Math.abs(o)>5) return;
+    el.firstElementChild.style.transform=`translateX(${-a*44}%) rotateY(${-a*48}deg) translateZ(${-Math.abs(a)*140}px)`;
+    el.style.zIndex=100-Math.round(Math.abs(o)*10);
+  });
+  if(best!==cur||$('#info').hidden){cur=best;showInfo()}
+}
+flow.addEventListener('scroll',()=>{if(!raf) raf=requestAnimationFrame(update)},{passive:true});
+addEventListener('resize',()=>{goTo(cur,'instant');update()});
+function showInfo(){
+  const c=list[cur];$('#info').hidden=!c;if(!c) return;
+  $('#iName').textContent=c.name;
+  $('#iMeta').textContent=[c.artist,c.year,c.tracks?c.tracks+' parça':''].filter(Boolean).join(' · ');
+  $('#aOpen').href=c.url;
+  const d=$('#aDel');d.classList.remove('sure');d.textContent='Raftan kaldır';
+}
+flow.addEventListener('click',e=>{
+  const it=e.target.closest('.item');if(!it) return;
+  const i=[...flow.children].indexOf(it);
+  if(i!==cur){goTo(i);return}
+  play(list[i]);
+});
+flow.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'){e.preventDefault();goTo(Math.min(cur+1,list.length-1))}
+  if(e.key==='ArrowLeft'){e.preventDefault();goTo(Math.max(cur-1,0))}
+  if(e.key==='Enter'&&list[cur]){e.preventDefault();play(list[cur])}
+});
+$('#pv').onclick=()=>goTo(Math.max(cur-1,0));
+$('#nx').onclick=()=>goTo(Math.min(cur+1,list.length-1));
+$('#q').oninput=()=>{cur=0;render()};
+$('#sort').value=cfg.sort;$('#sort').onchange=e=>{cfg.sort=e.target.value;LS.set('cda.cfg',cfg);cur=0;render()};
+$('#aPlay').onclick=()=>list[cur]&&play(list[cur]);
+$('#aDel').onclick=e=>{
+  const b=e.currentTarget,c=list[cur];if(!c) return;
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Emin misin? Tekrar dokun';return}
+  cds=cds.filter(x=>x.id!==c.id);save();render();toast(`“${c.name}” raftan kaldırıldı`);
+};
+
+/* ---------- player ---------- */
+function loadDisc(c,anim){
+  const img=$('#lab');
+  if(c?.img){img.src=c.img;img.hidden=false}else img.hidden=true;
+  if(anim){const t=$('#tray');t.classList.remove('in');void t.offsetWidth;t.classList.add('in')}
+}
+function setPlaying(p){
+  playing=p;$('#tray').classList.toggle('on',p);
+  $('#cIco').innerHTML=p?'<path d="M7 5h4v14H7zm6 0h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>';
+}
+function lcd(a,b){$('#lcd').innerHTML=`<b>${esc(a)}</b><span>${esc(b)}</span>`}
+function markNow(uri){nowUri=uri;[...flow.children].forEach((el,i)=>el.classList.toggle('now',list[i]?.uri===uri))}
+async function play(c){
+  loadDisc(c,true);lcd(c.name,c.artist);markNow(c.uri);
+  if(!connected()){
+    window.open(c.url,'_blank','noopener');
+    toast('Spotify bağlı değil, albüm Spotify\'da açıldı');return;
+  }
+  const body=JSON.stringify({context_uri:c.uri});
+  try{await api('/me/player/play',{method:'PUT',body});setPlaying(true);setTimeout(poll,1200)}
+  catch(e){
+    if(e.status===404){
+      try{
+        const d=await api('/me/player/devices'),dv=d?.devices||[];
+        const dev=dv.find(x=>x.type==='Smartphone')||dv.find(x=>!x.is_restricted);
+        if(dev){await api('/me/player/play?device_id='+encodeURIComponent(dev.id),{method:'PUT',body});setPlaying(true);toast(`${dev.name} üzerinde çalıyor`);setTimeout(poll,1200);return}
+      }catch(e2){}
+      toast('Açık bir Spotify cihazı bulunamadı. Spotify\'ı açıp tekrar dokun.',c.url);
+    }else if(e.status===403) toast('Uzaktan çalmak Spotify Premium istiyor',c.url);
+    else if(e.status===401){toast('Spotify oturumu bitti, yeniden bağlan');status()}
+    else toast('Çalınamadı: '+(e.msg||e.status||'bağlantı hatası'),c.url);
+  }
+}
+async function ctl(path,method){
+  if(!connected()){toast('Kontroller için Spotify\'a bağlan');return}
+  try{await api(path,{method});setTimeout(poll,500)}catch(e){toast(e.status===404?'Aktif çalma yok':e.status===403?'Bu işlem için Premium gerekli':'İşlem yapılamadı')}
+}
+$('#cPrev').onclick=()=>ctl('/me/player/previous','POST');
+$('#cNext').onclick=()=>ctl('/me/player/next','POST');
+$('#cPlay').onclick=()=>{
+  if(!playing&&!nowUri&&list[cur]){play(list[cur]);return}
+  setPlaying(!playing);ctl(playing?'/me/player/play':'/me/player/pause','PUT');
+};
+async function poll(){
+  if(!connected()||document.hidden) return;
+  try{
+    const s=await api('/me/player');
+    if(!s||!s.item){setPlaying(false);return}
+    setPlaying(s.is_playing);
+    lcd(s.item.name,(s.item.artists||[]).map(a=>a.name).join(', ')+(s.device?.name?' · '+s.device.name:''));
+    const uri=s.context?.uri||null;
+    if(uri!==nowUri){markNow(uri);const c=cds.find(x=>x.uri===uri);loadDisc(c||{img:s.item.album?.images?.[0]?.url},true)}
+  }catch(e){}
+}
+setInterval(poll,5000);
+document.addEventListener('visibilitychange',poll);
+
+/* ---------- add dialog ---------- */
+const dAdd=$('#dAdd'),dSet=$('#dSet');
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+[dAdd,dSet].forEach(d=>d.addEventListener('click',e=>{if(e.target===d) d.close()}));
+$('#bAdd').onclick=()=>{dAdd.showModal();if(connected()) $('#sq').focus()};
+let sT,sRes=[];
+$('#sq').oninput=e=>{clearTimeout(sT);const q=e.target.value.trim();if(!q){$('#sRes').innerHTML='';return}sT=setTimeout(()=>search(q),400)};
+async function search(q){
+  if(!connected()){$('#sRes').innerHTML='';return}
+  try{
+    const j=await api('/search?'+new URLSearchParams({q,type:'album',limit:'12',market:'from_token'}));
+    sRes=(j?.albums?.items||[]).filter(Boolean).map(a=>fromApi(a));
+    $('#sRes').innerHTML=sRes.length?sRes.map((c,i)=>`<div class="row"><img src="${esc(c.img)}" alt=""><div><b>${esc(c.name)}</b><span>${esc(c.artist)}${c.year?' · '+esc(c.year):''}</span></div><button class="btn${cds.some(x=>x.id===c.id)?'':' go'}" data-i="${i}">${cds.some(x=>x.id===c.id)?'Rafta':'Ekle'}</button></div>`).join(''):'<p class="note">Sonuç yok.</p>';
+  }catch(e){$('#sRes').innerHTML='<p class="note">Arama yapılamadı. Bağlantıyı yenilemen gerekebilir.</p>'}
+}
+$('#sRes').onclick=e=>{const b=e.target.closest('[data-i]');if(!b) return;if(addCd({...sRes[+b.dataset.i],added:Date.now()})){b.textContent='Rafta';b.classList.remove('go')}};
+$('#lkAdd').onclick=async()=>{
+  const v=$('#lk').value.trim(),m=v.match(/(album|playlist)[\/:]([A-Za-z0-9]{10,})/);
+  if(!m){toast('Albüm ya da çalma listesi linki tanınmadı');return}
+  const [,kind,id]=m;
+  try{
+    let c;
+    if(connected()) c=fromApi(await api(`/${kind}s/${id}`),kind);
+    else{
+      const url=`https://open.spotify.com/${kind}/${id}`;
+      const r=await fetch('https://open.spotify.com/oembed?url='+encodeURIComponent(url));const j=await r.json();
+      c={id,kind,uri:`spotify:${kind}:${id}`,name:j.title||'Adsız',artist:'',year:'',img:j.thumbnail_url||'',tracks:'',url,added:Date.now()};
+    }
+    if(addCd(c)){$('#lk').value='';dAdd.close()}
+  }catch(e){toast('Bilgiler alınamadı. Spotify\'a bağlanıp tekrar dene.')}
+};
+
+/* ---------- settings ---------- */
+$('#ruri').textContent=REDIRECT;
+$('#cid').value=cfg.clientId;
+$('#cid').onchange=e=>{cfg.clientId=e.target.value.trim();LS.set('cda.cfg',cfg)};
+$('#bSet').onclick=()=>dSet.showModal();
+$('#bCon').onclick=()=>{cfg.clientId=$('#cid').value.trim();LS.set('cda.cfg',cfg);login()};
+$('#bOff').onclick=()=>{tok=null;LS.del('cda.tok');status();setPlaying(false);toast('Bağlantı kesildi')};
+$('#bExp').onclick=()=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,cds},null,1)],{type:'application/json'}));
+  a.download='cd-arsivi-yedek.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+$('#fImp').onchange=async e=>{
+  const f=e.target.files[0];if(!f) return;
+  try{
+    const j=JSON.parse(await f.text()),inc=(Array.isArray(j)?j:j.cds)||[];let n=0;
+    inc.forEach(c=>{if(c&&c.id&&c.uri&&!cds.some(x=>x.id===c.id)){cds.push({id:String(c.id),kind:c.kind||'album',uri:String(c.uri),name:String(c.name||''),artist:String(c.artist||''),year:String(c.year||''),img:String(c.img||''),tracks:c.tracks||'',url:String(c.url||''),added:+c.added||Date.now()});n++}});
+    save();render();toast(n+' CD eklendi');
+  }catch(err){toast('Yedek dosyası okunamadı')}
+  e.target.value='';
+};
+
+/* ---------- start ---------- */
+(async()=>{await handleRedirect();status();render();poll()})();
+}
+</script>
+</body>
+</html>

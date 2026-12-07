@@ -17,7 +17,7 @@
    PICTURE: 3B kutu carousel'i, altta sabit küçük player
    COLOUR/TYPE: siyah zemin, gümüş-gökkuşağı disk, tek vurgu Spotify yeşili; Sora
    LAYOUT: telefonda tek sütun: raf, bilgi, altta player; masaüstünde ortada 920px */
-:root{--bg:#0e0e11;--bg2:#17171c;--ink:#f2f2f4;--mute:#9a9aa6;--line:#2a2a33;--acc:#1ed760;--w:min(60vw,270px);--d:min(56vw,250px)}
+:root{--bg:#0e0e11;--bg2:#17171c;--ink:#f2f2f4;--mute:#9a9aa6;--line:#2a2a33;--acc:#1ed760;--w:min(72vw,324px);--d:min(56vw,250px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100dvh}
@@ -66,6 +66,7 @@ header h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
 .tools select{min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--bg2);padding:0 12px;font-size:16px}
 .flow{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:26px calc(50% - var(--w)/2) 70px;scrollbar-width:none;overscroll-behavior-x:contain}
 .flow::-webkit-scrollbar{display:none}
+@media(pointer:fine){.flow{cursor:grab;user-select:none;-webkit-user-select:none}.flow.drag{cursor:grabbing}.flow.drag .case{transition:none}}
 .item{flex:0 0 var(--w);scroll-snap-align:center;perspective:900px}
 .case{display:block;width:100%;aspect-ratio:1;padding:0;border:0;border-radius:3px;position:relative;cursor:pointer;background:#222;
   transform-style:preserve-3d;transition:transform .08s linear;will-change:transform;
@@ -105,7 +106,7 @@ header h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
 
 <style>
 .info{max-width:920px;margin:auto;padding:0 16px 32px;text-align:center}
-.info h2{font-size:clamp(22px,5vw,32px);line-height:1.1;margin:0 0 4px;text-wrap:balance}
+.info h2{font-size:clamp(20px,4.5vw,29px);line-height:1.1;margin:0 0 4px;text-wrap:balance}
 .info p{margin:0;color:var(--mute)}
 .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 </style>
@@ -303,12 +304,44 @@ flow.addEventListener('click',e=>{
   const it=e.target.closest('.item');if(!it) return;
   const i=[...flow.children].indexOf(it);
   if(i!==cur){goTo(i);return}
-  play(list[i]);
+  tapCd(list[i]);
 });
+/* Fare: tekerlek bir CD ilerletir, tıklayıp sürükleme rafı kaydırır */
+let wAcc=0,wLock=0;
+flow.addEventListener('wheel',e=>{
+  if(Math.abs(e.deltaX)>Math.abs(e.deltaY)) return; // trackpad yatay kaydırma zaten çalışıyor
+  e.preventDefault();
+  if(Date.now()<wLock) return;
+  wAcc+=e.deltaY;
+  if(Math.abs(wAcc)>=40){goTo(Math.max(0,Math.min(list.length-1,cur+Math.sign(wAcc))));wAcc=0;wLock=Date.now()+220}
+},{passive:false});
+let drag=null,dragged=false;
+flow.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='mouse'||e.button!==0) return;
+  drag={x:e.clientX,left:flow.scrollLeft,start:cur,id:e.pointerId};dragged=false;
+});
+addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id) return;
+  const dx=e.clientX-drag.x;
+  if(!dragged&&Math.abs(dx)>5){dragged=true;flow.classList.add('drag');flow.style.scrollSnapType='none'}
+  if(dragged) flow.scrollLeft=drag.left-dx;
+});
+addEventListener('pointerup',e=>{
+  if(!drag||e.pointerId!==drag.id) return;
+  const d=drag;drag=null;
+  if(!dragged) return;
+  const dx=e.clientX-d.x,w=flow.firstElementChild?.offsetWidth||1;
+  let t=cur;
+  if(t===d.start&&Math.abs(dx)>w*.2) t=d.start-Math.sign(dx); // kısa ama net bir sürükleme de bir CD kaydırır
+  t=Math.max(0,Math.min(list.length-1,t));
+  flow.classList.remove('drag');flow.style.scrollSnapType='';
+  goTo(t);
+});
+flow.addEventListener('click',e=>{if(dragged){e.stopPropagation();e.preventDefault();dragged=false}},true);
 flow.addEventListener('keydown',e=>{
   if(e.key==='ArrowRight'){e.preventDefault();goTo(Math.min(cur+1,list.length-1))}
   if(e.key==='ArrowLeft'){e.preventDefault();goTo(Math.max(cur-1,0))}
-  if(e.key==='Enter'&&list[cur]){e.preventDefault();play(list[cur])}
+  if(e.key==='Enter'&&list[cur]){e.preventDefault();tapCd(list[cur])}
 });
 $('#pv').onclick=()=>goTo(Math.max(cur-1,0));
 $('#nx').onclick=()=>goTo(Math.min(cur+1,list.length-1));
@@ -370,9 +403,17 @@ async function ctl(path,method){
 }
 $('#cPrev').onclick=()=>ctl('/me/player/previous','POST');
 $('#cNext').onclick=()=>ctl('/me/player/next','POST');
+function togglePause(){
+  if(!connected()){toast('Kontroller için Spotify\'a bağlan');return}
+  const p=!playing;setPlaying(p);ctl(p?'/me/player/play':'/me/player/pause','PUT');
+}
+/* Kapağa dokunma: çalan albümse duraklat/devam et, değilse baştan çal */
+function tapCd(c){
+  if(c.uri===nowUri&&connected()) togglePause(); else play(c);
+}
 $('#cPlay').onclick=()=>{
-  if(!playing&&!nowUri&&list[cur]){play(list[cur]);return}
-  setPlaying(!playing);ctl(playing?'/me/player/play':'/me/player/pause','PUT');
+  if(!nowUri){if(list[cur]) play(list[cur]);return}
+  togglePause();
 };
 async function poll(){
   if(!connected()||document.hidden) return;

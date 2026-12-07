@@ -12,11 +12,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: gece, sakin, raf başında plak/CD karıştırmak
-   IDEA: CD rafı + çalar; kutular coverflow'da kayar, seçilen disk çalara geçip döner
-   PICTURE: üstte dönen iridesan disk (ortasında kapak), altta 3B kutu carousel'i
+/* VOICE: gece, sakin, raf başında CD karıştırmak
+   IDEA: CD rafı; kutular coverflow'da kayar, seçilen albüm Spotify'da çalar
+   PICTURE: 3B kutu carousel'i, altta sabit küçük player
    COLOUR/TYPE: siyah zemin, gümüş-gökkuşağı disk, tek vurgu Spotify yeşili; Sora
-   LAYOUT: telefonda tek sütun: çalar, raf, bilgi; masaüstünde ortada 920px */
+   LAYOUT: telefonda tek sütun: raf, bilgi, altta player; masaüstünde ortada 920px */
 :root{--bg:#0e0e11;--bg2:#17171c;--ink:#f2f2f4;--mute:#9a9aa6;--line:#2a2a33;--acc:#1ed760;--w:min(60vw,270px);--d:min(56vw,250px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip}
@@ -46,38 +46,6 @@ header h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
   <button class="btn ic" id="bSet" aria-label="Ayarlar"><svg class="i" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.4 4.6.1-1.1-.1-1.1 2.1-1.6-2-3.5-2.5 1a8 8 0 0 0-1.9-1.1L15.7 3h-4l-.4 2.7a8 8 0 0 0-1.9 1.1l-2.5-1-2 3.5L7 10.9 6.9 12l.1 1.1-2.1 1.6 2 3.5 2.5-1a8 8 0 0 0 1.9 1.1l.4 2.7h4l.4-2.7a8 8 0 0 0 1.9-1.1l2.5 1 2-3.5z"/></svg></button>
 </header>
 
-<style>
-.deck{display:grid;justify-items:center;gap:14px;padding:8px 16px 18px;max-width:920px;margin:auto}
-.tray{position:relative;width:var(--d);aspect-ratio:1}
-.disc{position:absolute;inset:0;border-radius:50%;
-  background:radial-gradient(circle,#0e0e11 0 5.5%,#c9ccd4 5.6% 7%,transparent 7.1% 33%,#d7d9de 33.1% 34%,transparent 34.1%),
-  conic-gradient(from 20deg,#d9dbe0,#b8f0ff,#e9d7ff,#ffe6b8,#d9dbe0,#c6ffe0,#ffd0e8,#d9dbe0);
-  box-shadow:0 18px 40px #0009,inset 0 0 0 2px #ffffff30}
-.disc::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,#ffffff00 0 2px,#ffffff10 2px 3px)}
-.label{position:absolute;inset:16%;border-radius:50%;overflow:hidden;background:#24242b;
-  -webkit-mask:radial-gradient(circle,#0000 0 13.5%,#000 14%);mask:radial-gradient(circle,#0000 0 13.5%,#000 14%)}
-.label img{width:100%;height:100%;object-fit:cover;display:block}
-.spin{width:100%;height:100%;position:relative;animation:sp 2.4s linear infinite;animation-play-state:paused}
-.tray.on .spin{animation-play-state:running}
-.tray.in .spin{animation:drop .6s cubic-bezier(.2,.8,.3,1.2),sp 2.4s linear .6s infinite}
-@keyframes sp{to{transform:rotate(1turn)}}
-@keyframes drop{from{transform:translateY(60%) scale(.6);opacity:0}}
-.lcd{width:min(100%,420px);background:#0a140d;border:1px solid #1d3324;border-radius:12px;padding:8px 14px;color:#8dfcae;font-size:14px;text-align:center;line-height:1.35;min-height:52px}
-.lcd b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lcd span{color:#5fb57c;font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ctl{display:flex;gap:12px;align-items:center}
-.ctl .go{width:60px;height:60px;border-radius:50%;padding:0}
-.ctl .go svg{width:26px;height:26px}
-</style>
-<section class="deck" aria-label="Çalar">
-  <div class="tray" id="tray"><div class="spin"><div class="disc"></div><div class="label"><img id="lab" alt="" hidden></div></div></div>
-  <div class="lcd" id="lcd" aria-live="polite"><b>Disk yok</b><span>Raftan bir CD seç ve dokun</span></div>
-  <div class="ctl">
-    <button class="btn ic" id="cPrev" aria-label="Önceki parça"><svg class="i" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
-    <button class="btn go" id="cPlay" aria-label="Çal / Duraklat"><svg class="i" id="cIco" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
-    <button class="btn ic" id="cNext" aria-label="Sonraki parça"><svg class="i" viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
-  </div>
-</section>
 
 <style>
 .shelf{position:relative;max-width:920px;margin:auto}
@@ -147,7 +115,7 @@ dialog::backdrop{background:#000b}
 .row span{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .note{font-size:13px;color:var(--mute);margin:0}
 code{background:var(--bg);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere;font-size:13px}
-.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));translate:-50% 0;background:#1f1f26;border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;z-index:999;width:max-content;max-width:92vw;font-size:14px;box-shadow:0 10px 30px #000a}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));translate:-50% 0;background:#1f1f26;border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;z-index:999;width:max-content;max-width:92vw;font-size:14px;box-shadow:0 10px 30px #000a}
 </style>
 <dialog id="dAdd">
   <div class="dh"><h3>CD ekle</h3><button class="btn ic" data-close aria-label="Kapat">✕</button></div>
@@ -178,6 +146,29 @@ code{background:var(--bg);padding:2px 6px;border-radius:6px;overflow-wrap:anywhe
     </div>
   </div>
 </dialog>
+
+<style>
+.mini{position:fixed;left:0;right:0;bottom:0;z-index:500;background:#16161bf2;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.mini .in{max-width:920px;margin:auto;display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center}
+.mini .th{width:48px;height:48px;border-radius:4px;background:#26262e;object-fit:cover;display:block}
+.mini b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl{display:flex;gap:4px;align-items:center}
+.ctl .btn{border:0;background:none}
+.ctl .go{width:44px;height:44px;border-radius:50%;padding:0;background:var(--acc)}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+</style>
+<section class="mini" aria-label="Çalar">
+  <div class="in">
+    <img class="th" id="lab" alt="">
+    <div id="lcd" aria-live="polite"><b>Çalan yok</b><span>Raftan bir CD seç ve dokun</span></div>
+    <div class="ctl">
+      <button class="btn ic" id="cPrev" aria-label="Önceki parça"><svg class="i" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+      <button class="btn go" id="cPlay" aria-label="Çal / Duraklat"><svg class="i" id="cIco" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+      <button class="btn ic" id="cNext" aria-label="Sonraki parça"><svg class="i" viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
+    </div>
+  </div>
+</section>
 
 <div class="toast" id="toast" hidden></div>
 
@@ -318,19 +309,18 @@ $('#aDel').onclick=e=>{
 };
 
 /* ---------- player ---------- */
-function loadDisc(c,anim){
+function loadDisc(c){
   const img=$('#lab');
-  if(c?.img){img.src=c.img;img.hidden=false}else img.hidden=true;
-  if(anim){const t=$('#tray');t.classList.remove('in');void t.offsetWidth;t.classList.add('in')}
+  if(c?.img) img.src=c.img; else img.removeAttribute('src');
 }
 function setPlaying(p){
-  playing=p;$('#tray').classList.toggle('on',p);
+  playing=p;
   $('#cIco').innerHTML=p?'<path d="M7 5h4v14H7zm6 0h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>';
 }
 function lcd(a,b){$('#lcd').innerHTML=`<b>${esc(a)}</b><span>${esc(b)}</span>`}
 function markNow(uri){nowUri=uri;[...flow.children].forEach((el,i)=>el.classList.toggle('now',list[i]?.uri===uri))}
 async function play(c){
-  loadDisc(c,true);lcd(c.name,c.artist);markNow(c.uri);
+  loadDisc(c);lcd(c.name,c.artist);markNow(c.uri);
   if(!connected()){
     window.open(c.url,'_blank','noopener');
     toast('Spotify bağlı değil, albüm Spotify\'da açıldı');return;
@@ -368,7 +358,7 @@ async function poll(){
     setPlaying(s.is_playing);
     lcd(s.item.name,(s.item.artists||[]).map(a=>a.name).join(', ')+(s.device?.name?' · '+s.device.name:''));
     const uri=s.context?.uri||null;
-    if(uri!==nowUri){markNow(uri);const c=cds.find(x=>x.uri===uri);loadDisc(c||{img:s.item.album?.images?.[0]?.url},true)}
+    if(uri!==nowUri){markNow(uri);const c=cds.find(x=>x.uri===uri);loadDisc(c||{img:s.item.album?.images?.[0]?.url})}
   }catch(e){}
 }
 setInterval(poll,5000);

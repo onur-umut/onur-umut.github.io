@@ -66,6 +66,14 @@ header h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
 .nav{position:absolute;top:50%;translate:0 -50%;z-index:200}
 .nav.l{left:8px}.nav.r{right:8px}
 @media(max-width:600px){.nav{display:none}}
+@media(min-width:700px){
+  body{display:flex;flex-direction:column}
+  header,.info{flex:none;width:100%}
+  .shelf{flex:1;width:100%;display:grid;grid-template-rows:auto 1fr}
+  .shelf>.flow,.shelf>.empty{align-self:center}
+  .nav{top:calc(50% + 3px)}
+  .info{padding-bottom:28px}
+}
 .empty{padding:40px 24px 60px;text-align:center;color:var(--mute)}
 .empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
 </style>

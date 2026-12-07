@@ -27,6 +27,7 @@ button,input,select{font:inherit;color:inherit}
 .btn:focus-visible,.case:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .btn.go{background:var(--acc);color:#04160a;border-color:var(--acc);font-weight:600}
 .ic{width:44px;padding:0}
+.btn:disabled{opacity:.35;cursor:default}
 svg.i{width:20px;height:20px;fill:currentColor}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -36,6 +37,12 @@ svg.i{width:20px;height:20px;fill:currentColor}
 <style>
 header{display:flex;align-items:center;gap:10px;padding:12px 16px;max-width:920px;margin:auto}
 header h1{font-size:20px;font-weight:800;margin:0;flex:1;letter-spacing:-.01em}
+header{position:relative}
+.ask{position:absolute;top:calc(100% - 4px);right:16px;z-index:600;width:min(320px,calc(100vw - 32px));background:#1f1f26;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 14px 40px #000c}
+.ask p{margin:0 0 12px;font-size:15px}
+.ask .acts{display:flex;gap:8px;justify-content:flex-end}
+.btn.red{background:#b3261e;border-color:#b3261e;color:#fff;font-weight:600}
+#bDel[aria-expanded=true]{border-color:#b3261e;color:#ff8a80}
 header h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
 .dot{width:8px;height:8px;border-radius:50%;background:#555;display:inline-block;margin-right:6px}
 .dot.on{background:var(--acc)}
@@ -43,6 +50,11 @@ header h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
 <header>
   <h1>CD Arşivi<small id="sub"><span class="dot" id="dot"></span><span id="subt">Spotify bağlı değil</span></small></h1>
   <button class="btn ic" id="bAdd" aria-label="CD ekle"><svg class="i" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
+  <button class="btn ic" id="bDel" aria-label="Seçili CD'yi raftan kaldır" aria-haspopup="dialog" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M5 11h14v2H5z"/></svg></button>
+  <div class="ask" id="ask" role="dialog" aria-label="Raftan kaldırma onayı" hidden>
+    <p id="askT"></p>
+    <div class="acts"><button class="btn" id="askNo">Vazgeç</button><button class="btn red" id="askYes">Kaldır</button></div>
+  </div>
   <button class="btn ic" id="bSet" aria-label="Ayarlar"><svg class="i" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.4 4.6.1-1.1-.1-1.1 2.1-1.6-2-3.5-2.5 1a8 8 0 0 0-1.9-1.1L15.7 3h-4l-.4 2.7a8 8 0 0 0-1.9 1.1l-2.5-1-2 3.5L7 10.9 6.9 12l.1 1.1-2.1 1.6 2 3.5 2.5-1a8 8 0 0 0 1.9 1.1l.4 2.7h4l.4-2.7a8 8 0 0 0 1.9-1.1l2.5 1 2-3.5z"/></svg></button>
 </header>
 
@@ -94,17 +106,11 @@ header h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
 <style>
 .info{max-width:920px;margin:auto;padding:0 16px 32px;text-align:center}
 .info h2{font-size:clamp(22px,5vw,32px);line-height:1.1;margin:0 0 4px;text-wrap:balance}
-.info p{margin:0 0 14px;color:var(--mute)}
+.info p{margin:0;color:var(--mute)}
 .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.del.sure{background:#5a1a1a;border-color:#a33}
 </style>
 <section class="info" id="info" hidden>
   <h2 id="iName"></h2><p id="iMeta"></p>
-  <div class="acts">
-    <button class="btn go" id="aPlay"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Çal</button>
-    <a class="btn" id="aOpen" target="_blank" rel="noopener">Spotify'da aç</a>
-    <button class="btn del" id="aDel">Raftan kaldır</button>
-  </div>
 </section>
 
 <style>
@@ -267,7 +273,7 @@ function render(focusId){
   flow.innerHTML=list.map(c=>`<div class="item${c.uri===nowUri?' now':''}" data-id="${esc(c.id)}"><button class="case" aria-label="${esc(c.name)}, ${esc(c.artist)}">${c.img?`<img src="${esc(c.img)}" alt="" loading="lazy" draggable="false">`:`<span class="ph">${esc(c.name)}</span>`}<span class="hinge"></span><span class="gloss"></span></button></div>`).join('');
   let i=focusId?list.findIndex(c=>c.id===focusId):Math.min(cur,list.length-1);
   cur=Math.max(0,i);
-  requestAnimationFrame(()=>{goTo(cur,'instant');update()});
+  requestAnimationFrame(()=>{goTo(cur,'instant');update();showInfo()});
 }
 function goTo(i,behavior='smooth'){
   const el=flow.children[i];if(!el) return;
@@ -288,11 +294,10 @@ function update(){
 flow.addEventListener('scroll',()=>{if(!raf) raf=requestAnimationFrame(update)},{passive:true});
 addEventListener('resize',()=>{goTo(cur,'instant');update()});
 function showInfo(){
-  const c=list[cur];$('#info').hidden=!c;if(!c) return;
+  closeAsk();
+  const c=list[cur];$('#info').hidden=!c;$('#bDel').disabled=!c;if(!c) return;
   $('#iName').textContent=c.name;
   $('#iMeta').textContent=[c.artist,c.year,c.tracks?c.tracks+' parça':''].filter(Boolean).join(' · ');
-  $('#aOpen').href=c.url;
-  const d=$('#aDel');d.classList.remove('sure');d.textContent='Raftan kaldır';
 }
 flow.addEventListener('click',e=>{
   const it=e.target.closest('.item');if(!it) return;
@@ -309,12 +314,23 @@ $('#pv').onclick=()=>goTo(Math.max(cur-1,0));
 $('#nx').onclick=()=>goTo(Math.min(cur+1,list.length-1));
 $('#q').oninput=()=>{cur=0;render()};
 $('#sort').value=cfg.sort;$('#sort').onchange=e=>{cfg.sort=e.target.value;LS.set('cda.cfg',cfg);cur=0;render()};
-$('#aPlay').onclick=()=>list[cur]&&play(list[cur]);
-$('#aDel').onclick=e=>{
-  const b=e.currentTarget,c=list[cur];if(!c) return;
-  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Emin misin? Tekrar dokun';return}
+let askId=null;
+function closeAsk(){askId=null;$('#ask').hidden=true;$('#bDel').setAttribute('aria-expanded','false')}
+$('#bDel').onclick=e=>{
+  e.stopPropagation();
+  const c=list[cur];if(!c) return;
+  if(!$('#ask').hidden){closeAsk();return}
+  askId=c.id;$('#askT').textContent=`“${c.name}” raftan kaldırılsın mı?`;
+  $('#ask').hidden=false;$('#bDel').setAttribute('aria-expanded','true');$('#askNo').focus();
+};
+$('#askNo').onclick=closeAsk;
+$('#askYes').onclick=()=>{
+  const c=cds.find(x=>x.id===askId);closeAsk();if(!c) return;
   cds=cds.filter(x=>x.id!==c.id);save();render();toast(`“${c.name}” raftan kaldırıldı`);
 };
+$('#ask').addEventListener('click',e=>e.stopPropagation());
+document.addEventListener('click',()=>{if(!$('#ask').hidden) closeAsk()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ask').hidden){closeAsk();$('#bDel').focus()}});
 
 /* ---------- player ---------- */
 function loadDisc(c){

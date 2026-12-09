@@ -299,9 +299,12 @@ function update(){
   [...flow.children].forEach((el,i)=>{
     const o=(el.offsetLeft+el.offsetWidth/2-mid)/el.offsetWidth,a=Math.max(-1.7,Math.min(1.7,o));
     if(Math.abs(o)<bd){bd=Math.abs(o);best=i}
-    if(Math.abs(o)>5) return;
-    el.firstElementChild.style.transform=`translateX(${-a*44}%) rotateY(${-a*48}deg) translateZ(${-Math.abs(a)*140}px)`;
-    el.style.zIndex=100-Math.round(Math.abs(o)*10);
+    if(Math.abs(o)>6) return;
+    /* Ekrandaki konum: ortanın yarım kapak yakınında kapaklar sıkıştırılmaz, böylece
+       üst üste binme sırası değiştiği anda (|o|=0.5) iki kapak birbirine değmiyor. */
+    const u=Math.abs(o),d=u<=.5?u:u<=1?.5+(u-.5)*.12:u<=1.7?.56*u:u-.748;
+    el.firstElementChild.style.transform=`translateX(${(Math.sign(o)*d-o)*100}%) rotateY(${-a*48}deg) translateZ(${-Math.abs(a)*140}px)`;
+    el.style.zIndex=1000-Math.round(u*100);
   });
   if(best!==cur||$('#info').hidden){cur=best;showInfo()}
 }
